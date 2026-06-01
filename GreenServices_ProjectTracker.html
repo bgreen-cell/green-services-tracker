@@ -1,0 +1,2180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Green Services — Project Tracker</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --green-900:#1f3d2b;
+    --green-700:#2f6b3e;
+    --green-500:#3f9d56;
+    --green-300:#a8d5b4;
+    --green-50:#eef7f0;
+    --gray-900:#1a1a1a;
+    --gray-700:#444;
+    --gray-500:#777;
+    --gray-300:#ccc;
+    --gray-100:#f3f4f6;
+    --gray-50:#fafafa;
+    --red:#c0392b;
+    --amber:#d39d2a;
+    --blue:#2c6da3;
+    --shadow:0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.06);
+    --radius:10px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--gray-900);background:var(--gray-50);}
+  a{color:var(--green-700);text-decoration:none}
+  a:hover{text-decoration:underline}
+  button{font-family:inherit;cursor:pointer;border:none;padding:9px 16px;border-radius:var(--radius);font-weight:600;font-size:14px;transition:transform .05s ease, opacity .15s;}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .btn-primary{background:var(--green-700);color:#fff}
+  .btn-primary:hover{background:var(--green-900)}
+  .btn-secondary{background:#fff;color:var(--gray-900);border:1px solid var(--gray-300)}
+  .btn-secondary:hover{background:var(--gray-100)}
+  .btn-danger{background:var(--red);color:#fff}
+  .btn-ghost{background:transparent;color:var(--gray-700);padding:6px 10px;font-weight:500}
+  .btn-ghost:hover{background:var(--gray-100)}
+  input,select,textarea{font-family:inherit;font-size:14px;padding:9px 12px;border:1px solid var(--gray-300);border-radius:8px;background:#fff;width:100%;}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--green-300);outline-offset:0;border-color:var(--green-500)}
+  label{display:block;font-size:13px;font-weight:600;color:var(--gray-700);margin-bottom:5px}
+  .field{margin-bottom:14px}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row > .field{flex:1;min-width:180px}
+  /* layout */
+  header.app-header{
+    background:var(--green-900);color:#fff;padding:14px 22px;
+    display:flex;justify-content:space-between;align-items:center;
+    box-shadow:var(--shadow);
+  }
+  header.app-header .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+  header.app-header .brand .logo{
+    width:32px;height:32px;border-radius:8px;background:var(--green-500);
+    display:flex;align-items:center;justify-content:center;font-size:18px;
+  }
+  header.app-header .who{font-size:13px;opacity:.85}
+  header.app-header .who strong{color:#fff}
+  header.app-header button{background:rgba(255,255,255,.12);color:#fff;font-weight:500}
+  header.app-header button:hover{background:rgba(255,255,255,.22)}
+  main{max-width:1100px;margin:0 auto;padding:22px;}
+  .card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:18px}
+  h1{font-size:22px;margin:0 0 6px}
+  h2{font-size:18px;margin:0 0 14px}
+  h3{font-size:15px;margin:0 0 10px;color:var(--gray-700)}
+  .muted{color:var(--gray-500);font-size:13px}
+  .pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill.not-started{background:#f0e9d8;color:#7a5b14}
+  .pill.in-progress{background:#dcecf7;color:#1c4a73}
+  .pill.complete{background:#d8eddc;color:#1f5d2c}
+  .pill.role-admin{background:var(--green-50);color:var(--green-900)}
+  .pill.role-sub{background:#eee9f5;color:#4a3c70}
+  .toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:10px;border-bottom:1px solid var(--gray-100);vertical-align:top;font-size:14px}
+  th{font-size:12px;text-transform:uppercase;color:var(--gray-500);font-weight:600;letter-spacing:.5px}
+  tr.row-link:hover{background:var(--gray-50);cursor:pointer}
+  /* tabs */
+  .tabs{display:flex;gap:6px;border-bottom:2px solid var(--gray-100);margin-bottom:18px;flex-wrap:wrap}
+  .tab{padding:10px 16px;border:none;background:transparent;font-weight:600;color:var(--gray-500);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+  .tab.active{color:var(--green-700);border-bottom-color:var(--green-500)}
+  .tab:hover{color:var(--green-900)}
+  /* login */
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--green-900),var(--green-700));padding:20px}
+  .login-card{background:#fff;border-radius:14px;padding:34px;width:100%;max-width:420px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+  .login-card .brand{display:flex;align-items:center;gap:12px;margin-bottom:18px;font-size:22px;font-weight:700;color:var(--green-900)}
+  .login-card .brand .logo{width:42px;height:42px;border-radius:10px;background:var(--green-500);display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff}
+  /* sow item */
+  .sow-list{list-style:none;padding:0;margin:0}
+  .sow-item{padding:12px 14px;border:1px solid var(--gray-100);border-radius:8px;margin-bottom:8px;background:#fff;display:flex;flex-direction:column;gap:8px}
+  .sow-item.done{background:var(--green-50);border-color:var(--green-300)}
+  .sow-item .sow-row{display:flex;align-items:flex-start;gap:10px}
+  .sow-item .sow-desc{flex:1;font-size:14px}
+  .sow-item input[type="checkbox"]{width:20px;height:20px;margin-top:2px;cursor:pointer;accent-color:var(--green-500)}
+  .sow-item .sow-meta{font-size:12px;color:var(--gray-500)}
+  .sow-item .sow-notes{font-size:13px;color:var(--gray-700);background:#fff;padding:8px;border-radius:6px;border:1px solid var(--gray-100);white-space:pre-wrap}
+  .sow-item .photos{display:flex;gap:6px;flex-wrap:wrap}
+  .sow-item .photos img{width:64px;height:64px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--gray-300)}
+  .delete-x{background:transparent;color:var(--red);padding:4px 8px;font-size:18px;line-height:1}
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+  .modal{background:#fff;border-radius:12px;max-width:600px;width:100%;max-height:90vh;overflow:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  .modal h2{margin-bottom:16px}
+  .modal .actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+  .photo-modal img{max-width:90vw;max-height:80vh;border-radius:8px}
+  /* progress bar */
+  .progress{height:8px;background:var(--gray-100);border-radius:999px;overflow:hidden;margin-top:6px}
+  .progress > div{height:100%;background:var(--green-500);transition:width .3s}
+  /* responsive */
+  @media (max-width:640px){
+    main{padding:14px}
+    .card{padding:14px}
+    header.app-header{padding:12px 14px;flex-wrap:wrap}
+    th.hide-sm,td.hide-sm{display:none}
+  }
+  .empty{padding:40px 20px;text-align:center;color:var(--gray-500)}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--gray-900);color:#fff;padding:12px 20px;border-radius:8px;box-shadow:var(--shadow);z-index:100;font-size:14px;animation:fadein .2s}
+  @keyframes fadein{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+  .sync-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .sync-badge.connected{background:rgba(63,157,86,.18);color:#bce5c5}
+  .sync-badge.local{background:rgba(255,255,255,.12);color:#ddd}
+  .sync-badge.error{background:rgba(192,57,43,.25);color:#ffb4ad}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+  .note-thread{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .note{padding:10px 12px;border-radius:8px;background:var(--gray-50);border:1px solid var(--gray-100);font-size:14px;color:var(--gray-900);white-space:pre-wrap}
+  .note .meta{font-size:12px;color:var(--gray-500);margin-bottom:4px;display:flex;justify-content:space-between}
+  .note.own{background:var(--green-50);border-color:var(--green-300)}
+  .note-input{display:flex;gap:6px;margin-top:10px;align-items:flex-end}
+  .note-input textarea{resize:vertical;min-height:64px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================================================
+   Green Services — Project Tracker (single-file web app)
+   - localStorage-backed
+   - role-based: admin / sub
+   - SHA-256 password hashing
+   - export/import JSON for cross-device sync
+   ========================================================= */
+
+/* ---------- Storage layer ---------- */
+const DB_KEY = "gs_project_tracker_v1";
+const SESSION_KEY = "gs_pt_session";
+const SYNC_CFG_KEY = "gs_sync_config_v1";
+const RESET_URL_KEY = "gs_reset_url_v1";
+
+function getResetUrl(){ return localStorage.getItem(RESET_URL_KEY) || ""; }
+function setResetUrl(url){ if(url) localStorage.setItem(RESET_URL_KEY, url); else localStorage.removeItem(RESET_URL_KEY); }
+
+/* When an admin downloads "configured app for subs", this gets replaced
+   with the actual {url, anonKey} so the file auto-connects on launch.
+   DO NOT edit this line by hand — use the in-app button. */
+const EMBEDDED_CLOUD_CONFIG = null;
+
+function loadDB(){
+  try{
+    const raw = localStorage.getItem(DB_KEY);
+    if(!raw) return null;
+    return JSON.parse(raw);
+  }catch(e){
+    console.error("loadDB error",e);
+    return null;
+  }
+}
+function saveDB(db){
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+  /* If connected to Supabase, push full state to cloud asynchronously. */
+  if(cloud.client){ pushDBToCloud(db).catch(err=>{
+    console.error("Cloud push error:", err);
+    cloud.lastError = err.message || String(err);
+    setSyncStatus("error");
+  }); }
+}
+
+/* ---------- Cloud sync (Supabase) ---------- */
+const cloud = {
+  client: null,
+  channel: null,
+  status: "local",   /* "local" | "connecting" | "connected" | "error" */
+  lastError: null,
+  config: null,
+};
+
+function getSyncConfig(){
+  try{ return JSON.parse(localStorage.getItem(SYNC_CFG_KEY)) || null; }catch{ return null; }
+}
+function setSyncConfigStored(cfg){
+  if(cfg) localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(cfg));
+  else localStorage.removeItem(SYNC_CFG_KEY);
+}
+function setSyncStatus(s){
+  cloud.status = s;
+  /* Update only the badge in place, don't re-render the whole app. */
+  document.querySelectorAll("[data-sync-badge]").forEach(b=>{
+    b.className = "sync-badge "+(s==="connected"?"connected":(s==="error"?"error":"local"));
+    b.innerHTML = "";
+    b.appendChild(el("span",{class:"sync-dot"}));
+    b.appendChild(el("span",{}, s==="connected"?"Live sync":(s==="connecting"?"Connecting…":(s==="error"?"Sync error":"Local only"))));
+  });
+}
+
+function isCloudMode(){ return !!cloud.client; }
+
+async function connectCloud(url, anonKey){
+  if(typeof supabase === "undefined" || !supabase.createClient){
+    throw new Error("Supabase library failed to load. Check your internet connection.");
+  }
+  setSyncStatus("connecting");
+  const client = supabase.createClient(url, anonKey, { realtime:{ params:{ eventsPerSecond: 5 } } });
+  /* Probe the connection: try a simple select. */
+  const { error } = await client.from("gs_projects").select("id").limit(1);
+  if(error) throw new Error("Couldn't reach Supabase: "+error.message);
+  cloud.client = client;
+  cloud.config = { url, anonKey };
+  setSyncConfigStored(cloud.config);
+  subscribeCloud();
+  setSyncStatus("connected");
+
+  /* Listen for Supabase Auth events — specifically PASSWORD_RECOVERY
+     which fires when a user opens a password-reset link from email. */
+  cloud.client.auth.onAuthStateChange((event) => {
+    if(event === 'PASSWORD_RECOVERY'){
+      state.view = 'reset-password';
+      render();
+    }
+  });
+}
+
+function disconnectCloud(){
+  if(cloud.channel){ try{ cloud.client.removeChannel(cloud.channel); }catch{} cloud.channel=null; }
+  cloud.client = null;
+  cloud.config = null;
+  setSyncConfigStored(null);
+  setSyncStatus("local");
+}
+
+function subscribeCloud(){
+  if(!cloud.client) return;
+  if(cloud.channel){ try{ cloud.client.removeChannel(cloud.channel); }catch{} }
+  cloud.channel = cloud.client.channel("gs-tracker-realtime")
+    .on("postgres_changes",{event:"*",schema:"public",table:"gs_users"},   ()=>refreshFromCloud(true))
+    .on("postgres_changes",{event:"*",schema:"public",table:"gs_projects"},()=>refreshFromCloud(true))
+    .on("postgres_changes",{event:"*",schema:"public",table:"gs_notes"},   ()=>refreshFromCloud(true))
+    .subscribe();
+}
+
+/* Row mappers between cloud rows (snake_case) and app objects (camelCase) */
+function userToRow(u){
+  return { id:u.id, username:u.username, password_hash:u.passwordHash||"", role:u.role, name:u.name||"", email:u.email||"", phone:u.phone||"", updated_at:new Date().toISOString() };
+}
+function rowToUser(r){
+  return { id:r.id, username:r.username, passwordHash:r.password_hash||"", role:r.role, name:r.name||"", email:r.email||"", phone:r.phone||"" };
+}
+function projectToRow(p){
+  return {
+    id:p.id, title:p.title||"", client_name:p.clientName||"", client_contact:p.clientContact||"",
+    address:p.address||"", budget:(p.budget===""||p.budget==null)?null:Number(p.budget),
+    start_date:p.startDate||null, due_date:p.dueDate||null, status:p.status||"not_started",
+    assigned_sub_id:p.assignedSubId||null, sow_items:p.sowItems||[],
+    updated_at:new Date().toISOString(),
+  };
+}
+function rowToProject(r){
+  return {
+    id:r.id, title:r.title||"", clientName:r.client_name||"", clientContact:r.client_contact||"",
+    address:r.address||"", budget:r.budget==null?"":r.budget,
+    startDate:r.start_date||"", dueDate:r.due_date||"", status:r.status||"not_started",
+    assignedSubId:r.assigned_sub_id||"", sowItems:r.sow_items||[],
+    notesThread:[], /* filled in by note fetch */
+    createdAt:r.created_at, updatedAt:r.updated_at,
+  };
+}
+function noteToRow(n){
+  return { id:n.id, project_id:n.projectId, author_user_id:n.authorUserId||null, author_name:n.authorName||"", body:n.body, created_at:n.createdAt||new Date().toISOString() };
+}
+function rowToNote(r){
+  return { id:r.id, projectId:r.project_id, authorUserId:r.author_user_id, authorName:r.author_name||"", body:r.body, createdAt:r.created_at };
+}
+
+/* Pull entire dataset from Supabase, cache locally, re-render. */
+let refreshing = false;
+async function refreshFromCloud(rerender){
+  if(!cloud.client) return;
+  if(refreshing) return;
+  refreshing = true;
+  try{
+    const [{ data:users, error:e1 }, { data:projects, error:e2 }, { data:notes, error:e3 }] = await Promise.all([
+      cloud.client.from("gs_users").select("*"),
+      cloud.client.from("gs_projects").select("*"),
+      cloud.client.from("gs_notes").select("*").order("created_at",{ascending:true}),
+    ]);
+    if(e1) throw e1; if(e2) throw e2; if(e3) throw e3;
+    const db = {
+      users: (users||[]).map(rowToUser),
+      projects: (projects||[]).map(rowToProject),
+    };
+    const byProj = {};
+    (notes||[]).forEach(r=>{ const n = rowToNote(r); (byProj[n.projectId] = byProj[n.projectId]||[]).push(n); });
+    db.projects.forEach(p=>{ p.notesThread = byProj[p.id] || []; });
+    /* Write to cache WITHOUT re-pushing to cloud. */
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+    setSyncStatus("connected");
+    /* If a modal is open (user is mid-edit), skip the re-render — the next
+       deliberate render will show the fresh data without losing their input. */
+    if(rerender && !document.querySelector(".modal-back")) render();
+  }catch(err){
+    console.error("refreshFromCloud error", err);
+    cloud.lastError = err.message || String(err);
+    setSyncStatus("error");
+  }finally{
+    refreshing = false;
+  }
+}
+
+/* Push the entire local DB to Supabase (used after every saveDB). */
+let pushing = false; let pushPending = false;
+async function pushDBToCloud(db){
+  if(!cloud.client) return;
+  if(pushing){ pushPending = true; return; }
+  pushing = true;
+  try{
+    const userRows = db.users.map(userToRow);
+    const projectRows = db.projects.map(projectToRow);
+    const { error: e1 } = await cloud.client.from("gs_users").upsert(userRows, { onConflict:"id" });
+    if(e1) throw e1;
+    const { error: e2 } = await cloud.client.from("gs_projects").upsert(projectRows, { onConflict:"id" });
+    if(e2) throw e2;
+    setSyncStatus("connected");
+  }catch(err){
+    console.error("pushDBToCloud error", err);
+    cloud.lastError = err.message || String(err);
+    setSyncStatus("error");
+    throw err;
+  }finally{
+    pushing = false;
+    if(pushPending){ pushPending = false; pushDBToCloud(loadDB()); }
+  }
+}
+
+/* Specific cloud helpers for things saveDB() doesn't cover. */
+async function cloudDeleteProject(id){
+  if(!cloud.client) return;
+  const { error } = await cloud.client.from("gs_projects").delete().eq("id", id);
+  if(error) throw error;
+}
+async function cloudDeleteUser(id){
+  if(!cloud.client) return;
+  const { error } = await cloud.client.from("gs_users").delete().eq("id", id);
+  if(error) throw error;
+}
+async function cloudPostNote(note){
+  if(!cloud.client) return;
+  const { error } = await cloud.client.from("gs_notes").insert(noteToRow(note));
+  if(error) throw error;
+}
+async function cloudDeleteNote(id){
+  if(!cloud.client) return;
+  const { error } = await cloud.client.from("gs_notes").delete().eq("id", id);
+  if(error) throw error;
+}
+
+/* Generate a customized HTML file with the admin's Supabase credentials
+   baked in so subs can just open it and sign in. */
+function downloadConfiguredApp(){
+  if(!isCloudMode()){ toast("Connect to Supabase first."); return; }
+  try{
+    /* Build a clean copy of the current document via DOMParser so we can
+       safely mutate it without affecting the running app. */
+    const sourceHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(sourceHtml, "text/html");
+    /* Reset dynamic state */
+    const appDiv = doc.querySelector("#app");
+    if(appDiv) appDiv.innerHTML = "";
+    doc.querySelectorAll(".toast,.modal-back").forEach(e=>e.remove());
+    /* Inject the embedded config into the inline script */
+    let injected = false;
+    doc.querySelectorAll("script").forEach(s=>{
+      if(s.src) return;
+      if(s.textContent.includes("const EMBEDDED_CLOUD_CONFIG = null;")){
+        s.textContent = s.textContent.replace(
+          "const EMBEDDED_CLOUD_CONFIG = null;",
+          "const EMBEDDED_CLOUD_CONFIG = " + JSON.stringify({url:cloud.config.url, anonKey:cloud.config.anonKey}) + ";"
+        );
+        injected = true;
+      }
+    });
+    if(!injected) throw new Error("Couldn't find the config placeholder in the script.");
+    const html = "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+    const blob = new Blob([html], {type:"text/html"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "GreenServices_Tracker_for_Team.html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast("Downloaded. Send this file to your subs.");
+  }catch(err){
+    console.error("downloadConfiguredApp error", err);
+    toast("Couldn't generate file: "+(err.message||err));
+  }
+}
+
+/* Try to auto-reconnect on startup if previously connected. */
+async function maybeAutoConnect(){
+  const cfg = getSyncConfig();
+  if(!cfg || !cfg.url || !cfg.anonKey) return;
+  try{
+    await connectCloud(cfg.url, cfg.anonKey);
+    await refreshFromCloud(true);
+  }catch(err){
+    console.warn("Auto-connect failed:", err);
+    cloud.lastError = err.message || String(err);
+    setSyncStatus("error");
+  }
+}
+function newId(prefix="id"){
+  return prefix + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2,8);
+}
+
+async function sha256(text){
+  try{
+    if(crypto && crypto.subtle && typeof crypto.subtle.digest === "function"){
+      const buf = new TextEncoder().encode(text);
+      const hash = await crypto.subtle.digest("SHA-256", buf);
+      return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("");
+    }
+  }catch(e){ console.warn("crypto.subtle unavailable, falling back to JS SHA-256:", e); }
+  /* Fallback pure-JS SHA-256 (used only if Web Crypto isn't available). */
+  return jsSha256(text);
+}
+function jsSha256(ascii){
+  function rightRotate(value,amount){ return (value>>>amount) | (value<<(32-amount)); }
+  var mathPow=Math.pow, maxWord=mathPow(2,32), lengthProperty='length', i, j, result='';
+  var words=[], asciiBitLength=ascii[lengthProperty]*8;
+  var hash=jsSha256.h=jsSha256.h||[], k=jsSha256.k=jsSha256.k||[], primeCounter=k[lengthProperty];
+  var isComposite={};
+  for(var candidate=2; primeCounter<64; candidate++){
+    if(!isComposite[candidate]){
+      for(i=0;i<313;i+=candidate) isComposite[i]=candidate;
+      hash[primeCounter]=(mathPow(candidate,.5)*maxWord)|0;
+      k[primeCounter++]=(mathPow(candidate,1/3)*maxWord)|0;
+    }
+  }
+  ascii+='\x80';
+  while(ascii[lengthProperty]%64-56) ascii+='\x00';
+  for(i=0;i<ascii[lengthProperty];i++){
+    j=ascii.charCodeAt(i);
+    if(j>>8) return '';
+    words[i>>2]|=j<<((3-i)%4)*8;
+  }
+  words[words[lengthProperty]]=((asciiBitLength/maxWord)|0);
+  words[words[lengthProperty]]=(asciiBitLength);
+  for(j=0;j<words[lengthProperty];){
+    var w=words.slice(j,j+=16), oldHash=hash; hash=hash.slice(0,8);
+    for(i=0;i<64;i++){
+      var w15=w[i-15], w2=w[i-2];
+      var a=hash[0], e=hash[4];
+      var temp1=hash[7]+(rightRotate(e,6)^rightRotate(e,11)^rightRotate(e,25))+((e&hash[5])^((~e)&hash[6]))+k[i]+(w[i]=(i<16)?w[i]:(w[i-16]+(rightRotate(w15,7)^rightRotate(w15,18)^(w15>>>3))+w[i-7]+(rightRotate(w2,17)^rightRotate(w2,19)^(w2>>>10)))|0);
+      var temp2=(rightRotate(a,2)^rightRotate(a,13)^rightRotate(a,22))+((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(temp1+temp2)|0].concat(hash); hash[4]=(hash[4]+temp1)|0;
+    }
+    for(i=0;i<8;i++) hash[i]=(hash[i]+oldHash[i])|0;
+  }
+  for(i=0;i<8;i++) for(j=3;j+1;j--){
+    var b=(hash[i]>>(j*8))&255;
+    result+=((b<16)?'0':'')+b.toString(16);
+  }
+  return result;
+}
+
+/* ---------- Session ---------- */
+function getSession(){
+  try{ return JSON.parse(sessionStorage.getItem(SESSION_KEY)) || null; }
+  catch{ return null; }
+}
+function setSession(userId){
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify({userId, at:Date.now()}));
+}
+function clearSession(){
+  sessionStorage.removeItem(SESSION_KEY);
+}
+function currentUser(){
+  const s = getSession(); if(!s) return null;
+  const db = loadDB(); if(!db) return null;
+  return db.users.find(u=>u.id===s.userId) || null;
+}
+
+/* ---------- Helpers ---------- */
+const $ = sel => document.querySelector(sel);
+const app = () => $("#app");
+
+function el(tag, attrs={}, ...children){
+  const e = document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(k==="class") e.className=v;
+    else if(k==="html") e.innerHTML=v;
+    else if(k.startsWith("on") && typeof v==="function") e.addEventListener(k.slice(2),v);
+    else if(v===false||v==null) {}
+    else e.setAttribute(k, v===true?"":v);
+  }
+  for(const c of children.flat()){
+    if(c==null||c===false) continue;
+    if(c instanceof Node) e.appendChild(c);
+    else e.appendChild(document.createTextNode(String(c)));
+  }
+  return e;
+}
+
+function fmtMoney(n){
+  if(n==null||n==="") return "—";
+  const num = Number(n);
+  if(isNaN(num)) return n;
+  return "$" + num.toLocaleString("en-US",{minimumFractionDigits:2, maximumFractionDigits:2});
+}
+function fmtDate(s){
+  if(!s) return "—";
+  try{
+    const d = new Date(s+"T00:00:00");
+    return d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+  }catch{ return s; }
+}
+function fmtDateTime(s){
+  if(!s) return "";
+  try{ return new Date(s).toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"}); }
+  catch{ return s; }
+}
+function escapeHtml(s){
+  return (s??"").toString()
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+
+function toast(msg){
+  document.querySelectorAll(".toast").forEach(t=>t.remove());
+  const t = el("div",{class:"toast"}, msg);
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2400);
+}
+
+function confirmDialog(message, onYes){
+  showModal(
+    el("div", {},
+      el("h2",{}, "Confirm"),
+      el("p",{}, message),
+      el("div",{class:"actions"},
+        el("button",{class:"btn-secondary", onclick:closeModal},"Cancel"),
+        el("button",{class:"btn-danger", onclick:()=>{closeModal();onYes&&onYes();}},"Yes, continue")
+      )
+    )
+  );
+}
+
+/* ---------- Modal ---------- */
+/* opts.persistent = true → backdrop click won't close it (use for forms with entered data). */
+function showModal(content, opts={}){
+  closeModal();
+  let downOnBack = false;
+  const back = el("div",{class:"modal-back"});
+  back.addEventListener("mousedown", e=>{ downOnBack = (e.target===back); });
+  back.addEventListener("mouseup", e=>{
+    if(opts.persistent){ downOnBack=false; return; }
+    /* Only close if BOTH mousedown and mouseup were on the backdrop.
+       Prevents accidental close when dragging to select text inside an input. */
+    if(downOnBack && e.target===back) closeModal();
+    downOnBack = false;
+  });
+  const m = el("div",{class:"modal"});
+  m.appendChild(content);
+  back.appendChild(m);
+  document.body.appendChild(back);
+}
+function closeModal(){
+  document.querySelectorAll(".modal-back").forEach(m=>m.remove());
+}
+
+/* ---------- Router ---------- */
+const state = { view:"loading", subview:null, projectId:null };
+
+function go(view, opts={}){
+  state.view = view;
+  state.subview = opts.subview || null;
+  state.projectId = opts.projectId || null;
+  render();
+}
+
+/* ---------- Render entry ---------- */
+async function render(){
+  const root = app();
+  try{
+    root.innerHTML = "";
+    const db = loadDB();
+    /* Allow navigating directly to setup (e.g. "Create new account" link on login). */
+    if(state.view === 'setup' && !EMBEDDED_CLOUD_CONFIG){
+      root.appendChild(viewSetup());
+      return;
+    }
+    if(!db || !db.users || db.users.length===0){
+      /* Embedded-config mode: subs should never see the owner-setup screen. */
+      if(EMBEDDED_CLOUD_CONFIG){
+        root.appendChild(viewEmbeddedWaiting());
+        return;
+      }
+      root.appendChild(viewSetup());
+      return;
+    }
+    /* Password-reset flow: user clicked the link from their email. */
+    if(state.view === 'reset-password'){
+      root.appendChild(viewResetPassword());
+      return;
+    }
+
+    const user = currentUser();
+    if(!user){
+      root.appendChild(viewLogin());
+      return;
+    }
+    root.appendChild(buildHeader(user));
+    const main = el("main");
+    if(user.role==="admin"){
+      if(state.view==="project_detail" && state.projectId){
+        main.appendChild(viewProjectDetailAdmin(state.projectId));
+      }else if(state.subview==="subs"){
+        main.appendChild(viewSubsAdmin());
+      }else if(state.subview==="settings"){
+        main.appendChild(viewSettingsAdmin());
+      }else{
+        main.appendChild(viewProjectsAdmin());
+      }
+    }else{
+      if(state.view==="project_detail" && state.projectId){
+        main.appendChild(viewProjectDetailSub(state.projectId));
+      }else{
+        main.appendChild(viewProjectsSub());
+      }
+    }
+    root.appendChild(main);
+  }catch(err){
+    console.error("Render error:", err);
+    root.innerHTML = "";
+    root.appendChild(el("div",{style:"max-width:600px;margin:60px auto;padding:24px;background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.1);font-family:sans-serif"},
+      el("h2",{style:"color:#c0392b;margin-top:0"},"Something went wrong"),
+      el("p",{}, "The app hit an unexpected error while rendering. Your data is still saved. Try one of these:"),
+      el("pre",{style:"background:#f3f4f6;padding:10px;border-radius:6px;font-size:12px;white-space:pre-wrap;overflow:auto"}, (err && err.stack) ? err.stack : String(err)),
+      el("div",{style:"display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"},
+        el("button",{class:"btn-primary",onclick:()=>{ state.view="admin"; state.subview=null; state.projectId=null; render(); }},"Go to home"),
+        el("button",{class:"btn-secondary",onclick:()=>render()},"Retry"),
+        el("button",{class:"btn-secondary",onclick:()=>{ clearSession(); render(); }},"Sign out"),
+      )
+    ));
+  }
+}
+
+/* ---------- Header ---------- */
+function buildHeader(user){
+  const header = el("header",{class:"app-header"});
+  const brand = el("div",{class:"brand"},
+    el("div",{class:"logo"},"🌿"),
+    el("div",{},"Green Services")
+  );
+  const right = el("div",{style:"display:flex;align-items:center;gap:14px;flex-wrap:wrap"});
+  /* Sync badge */
+  const badge = el("span",{"data-sync-badge":"", class:"sync-badge "+(cloud.status==="connected"?"connected":(cloud.status==="error"?"error":"local")), title: cloud.lastError||"", style:"cursor:pointer", onclick:()=>{
+    if(user.role==="admin"){ state.view="admin"; state.subview="settings"; render(); }
+    else { toast(cloud.status==="connected"?"Live sync is on.":(cloud.status==="error"?"Sync error: "+(cloud.lastError||"unknown"):"Local-only mode.")); }
+  }},
+    el("span",{class:"sync-dot"}),
+    el("span",{}, cloud.status==="connected"?"Live sync":(cloud.status==="connecting"?"Connecting…":(cloud.status==="error"?"Sync error":"Local only")))
+  );
+  right.appendChild(badge);
+  right.appendChild(el("div",{class:"who"}, "Signed in as ", el("strong",{},user.name||user.username), " ",
+    el("span",{class:"pill role-"+user.role},user.role==="admin"?"Admin":"Subcontractor")));
+  right.appendChild(el("button",{onclick:()=>{clearSession();go("login");}},"Sign out"));
+  header.appendChild(brand);
+  header.appendChild(right);
+  return header;
+}
+
+/* ---------- Embedded-config waiting screen ---------- */
+function viewEmbeddedWaiting(){
+  const wrap = el("div",{class:"login-wrap"});
+  const card = el("div",{class:"login-card"});
+  card.appendChild(el("div",{class:"brand"},
+    el("div",{class:"logo"},"🌿"),
+    el("div",{},"Green Services")
+  ));
+  if(cloud.status==="error" || (cloud.status==="connected" && (!loadDB() || loadDB().users.length===0))){
+    card.appendChild(el("h2",{},"Can't load your data"));
+    if(cloud.status==="error"){
+      card.appendChild(el("p",{},"This app couldn't reach Green Services' cloud database."));
+      if(cloud.lastError) card.appendChild(el("pre",{style:"background:var(--gray-100);padding:8px;border-radius:6px;font-size:12px;white-space:pre-wrap"}, cloud.lastError));
+    } else {
+      card.appendChild(el("p",{},"Connected, but no accounts exist yet. Ask Green Services to finish their setup."));
+    }
+    card.appendChild(el("button",{class:"btn-primary",style:"width:100%;margin-top:8px",onclick:async()=>{
+      try{
+        await connectCloud(EMBEDDED_CLOUD_CONFIG.url, EMBEDDED_CLOUD_CONFIG.anonKey);
+        await refreshFromCloud(true);
+      }catch(err){ toast("Still can't connect: "+(err.message||err)); render(); }
+    }},"Retry"));
+  } else {
+    card.appendChild(el("h2",{},"Loading…"));
+    card.appendChild(el("p",{class:"muted"},"Connecting to Green Services' cloud."));
+  }
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---------- First-run setup ---------- */
+function viewSetup(){
+  const wrap = el("div",{class:"login-wrap"});
+  const card = el("div",{class:"login-card"});
+  card.appendChild(el("div",{class:"brand"},
+    el("div",{class:"logo"},"🌿"),
+    el("div",{},"Green Services")
+  ));
+  card.appendChild(el("h1",{},"Welcome"));
+  card.appendChild(el("p",{class:"muted"},"Choose how you're getting started below."));
+  /* Back link — only useful when navigating here from the login page */
+  const existingDB = loadDB();
+  if(existingDB && existingDB.users && existingDB.users.length > 0){
+    card.appendChild(el("div",{style:"margin-bottom:10px"},
+      el("a",{href:"#", style:"font-size:13px;color:var(--gray-500)", onclick:e=>{e.preventDefault();state.view="login";render();}},"← Back to sign in")
+    ));
+  }
+
+  /* Mode tabs: New owner vs. Subcontractor importing a file */
+  const tabBar = el("div",{class:"tabs", style:"margin-bottom:14px"});
+  const ownerPane = el("div",{});
+  const subPane = el("div",{style:"display:none"});
+  const setMode = mode=>{
+    [...tabBar.children].forEach(t=>t.classList.toggle("active", t.dataset.mode===mode));
+    ownerPane.style.display = mode==="owner" ? "" : "none";
+    subPane.style.display = mode==="sub" ? "" : "none";
+  };
+  const tabOwner = el("button",{class:"tab active", "data-mode":"owner", onclick:()=>setMode("owner")},"I'm setting up as the owner");
+  const tabSub = el("button",{class:"tab", "data-mode":"sub", onclick:()=>setMode("sub")},"I'm a subcontractor");
+  tabBar.appendChild(tabOwner);
+  tabBar.appendChild(tabSub);
+  card.appendChild(tabBar);
+
+  /* --- Owner setup pane --- */
+  if(existingDB && existingDB.users && existingDB.users.length > 0){
+    ownerPane.appendChild(el("p",{style:"margin-top:0;font-size:13px;color:var(--red);background:#fff5f5;border:1px solid #fecaca;border-radius:8px;padding:10px"},
+      "⚠️ This device already has an account. Creating a new admin account will replace all existing local data. Make sure you've exported a backup first, or use the Subcontractor tab to connect to an existing setup."
+    ));
+  } else {
+    ownerPane.appendChild(el("p",{class:"muted",style:"margin-top:0"},"Create your admin account. You'll add subcontractor accounts after you sign in."));
+  }
+
+  const fName = el("input",{type:"text", id:"setup-name", placeholder:"e.g. Brandon Green"});
+  const fUser = el("input",{type:"text", id:"setup-user", placeholder:"e.g. brandon"});
+  const fSetupEmail = el("input",{type:"email", id:"setup-email", placeholder:"you@example.com"});
+  const pwField1 = passwordField("Password","Choose a password");
+  const pwField2 = passwordField("Confirm","Confirm password");
+  const fPass = pwField1.input;
+  const fPass2 = pwField2.input;
+
+  ownerPane.appendChild(el("div",{class:"field"},el("label",{},"Your full name"),fName));
+  ownerPane.appendChild(el("div",{class:"field"},el("label",{},"Username (you'll log in with this)"),fUser));
+  ownerPane.appendChild(el("div",{class:"field"},el("label",{},"Email address (required for password reset)"),fSetupEmail));
+  ownerPane.appendChild(el("div",{class:"row"}, pwField1.wrap, pwField2.wrap));
+
+  const err = el("div",{style:"color:var(--red);font-size:13px;margin-bottom:8px"});
+  ownerPane.appendChild(err);
+
+  const btn = el("button",{class:"btn-primary",style:"width:100%", onclick: async()=>{
+    const name = fName.value.trim();
+    const user = fUser.value.trim().toLowerCase();
+    const email = fSetupEmail.value.trim();
+    const pass = fPass.value;
+    const pass2 = fPass2.value;
+    err.textContent="";
+    if(!name) return err.textContent="Enter your name.";
+    if(!user) return err.textContent="Enter a username.";
+    if(!email) return err.textContent="Enter an email address.";
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err.textContent="Enter a valid email address.";
+    if(pass.length < 4) return err.textContent="Password must be at least 4 characters.";
+    if(pass !== pass2) return err.textContent="Passwords don't match.";
+    const hash = await sha256(pass);
+    const db = { users:[{id:newId("u"), username:user, passwordHash:hash, auth_id:"", role:"admin", name, email, phone:""}], projects:[], createdAt:new Date().toISOString() };
+    saveDB(db);
+    setSession(db.users[0].id);
+    /* If cloud-connected at setup time, create a Supabase Auth account. */
+    if(isCloudMode()){
+      try{
+        const { data: authData, error: authErr } = await cloud.client.auth.signUp({ email, password: pass });
+        if(!authErr && authData && authData.user){
+          const db2 = loadDB();
+          db2.users[0].auth_id = authData.user.id;
+          saveDB(db2);
+        }
+      }catch(ex){ console.warn("Supabase Auth signup at setup failed (non-fatal):", ex); }
+    }
+    toast("Welcome, "+name+"! Your account is ready.");
+    go("admin");
+  }},"Create my account");
+  ownerPane.appendChild(btn);
+
+  /* --- Subcontractor pane: cloud OR file import --- */
+  subPane.appendChild(el("p",{class:"muted",style:"margin-top:0"},
+    "Two ways to get connected — pick whichever your contractor told you to use."));
+
+  /* Option 1: cloud connect (preferred) */
+  subPane.appendChild(el("h3",{style:"margin-top:14px"},"Option A — Connect to cloud sync"));
+  subPane.appendChild(el("p",{class:"muted",style:"font-size:13px"},
+    "Your contractor will give you a Supabase URL and anon key. After connecting, you'll sign in with your username and password."));
+  subPane.appendChild(el("button",{class:"btn-primary",style:"width:100%", onclick:()=>openCloudConnectModal({migrate:false})},
+    "Connect to cloud"));
+
+  subPane.appendChild(el("div",{style:"text-align:center;margin:14px 0 8px;color:var(--gray-500);font-size:13px"}, "— or —"));
+
+  /* Option 2: file import (offline fallback) */
+  subPane.appendChild(el("h3",{},"Option B — Import a database file"));
+  const importFile = el("input",{type:"file", accept:".json,application/json"});
+  const importErr = el("div",{style:"color:var(--red);font-size:13px;margin-top:8px;min-height:18px"});
+  subPane.appendChild(el("div",{class:"field"},
+    el("label",{},"Database file from your contractor (.json)"),
+    importFile
+  ));
+  subPane.appendChild(importErr);
+  subPane.appendChild(el("button",{class:"btn-secondary",style:"width:100%", onclick:()=>{
+    const f = importFile.files[0];
+    importErr.textContent="";
+    if(!f){ importErr.textContent="Choose the .json file your contractor sent you."; return; }
+    const r = new FileReader();
+    r.onload = ()=>{
+      try{
+        const parsed = JSON.parse(r.result);
+        if(!parsed.users || !parsed.projects) throw new Error("That doesn't look like a tracker database file.");
+        saveDB(parsed);
+        toast("Database imported. Sign in with the username and password your contractor gave you.");
+        go("login");
+      }catch(e){ importErr.textContent = "Couldn't import: "+e.message; }
+    };
+    r.onerror = ()=>{ importErr.textContent = "Couldn't read that file."; };
+    r.readAsText(f);
+  }},"Import database file"));
+
+  card.appendChild(ownerPane);
+  card.appendChild(subPane);
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---------- Helper: generate a memorable password ---------- */
+function generatePassword(){
+  const words = ["river","forest","valley","prairie","meadow","ridge","grove","willow","cedar","maple","clover","stone","field","creek","summit","oak","pine","birch","aspen","fern"];
+  const w1 = words[Math.floor(Math.random()*words.length)];
+  const w2 = words[Math.floor(Math.random()*words.length)];
+  const n = Math.floor(Math.random()*90)+10;
+  return w1 + "-" + w2 + "-" + n;
+}
+
+/* ---------- Helper: password input with Show/Hide (and optional Generate) ---------- */
+function passwordField(labelText, placeholder, opts){
+  opts = opts || {};
+  const input = el("input",{type:"password", placeholder: placeholder||"", autocomplete:"new-password"});
+  const toggle = el("button",{type:"button", class:"btn-ghost", style:"font-size:12px;padding:2px 8px", onclick:()=>{
+    input.type = input.type==="password" ? "text" : "password";
+    toggle.textContent = input.type==="password" ? "Show" : "Hide";
+  }}, "Show");
+
+  const controls = el("div",{style:"display:flex;gap:4px;align-items:center"});
+  if(opts.showGenerate){
+    const genBtn = el("button",{type:"button", class:"btn-ghost", style:"font-size:12px;padding:2px 8px", onclick:()=>{
+      input.value = generatePassword();
+      input.type = "text";
+      toggle.textContent = "Hide";
+    }}, "Generate");
+    controls.appendChild(genBtn);
+  }
+  controls.appendChild(toggle);
+
+  const wrap = el("div",{class:"field"},
+    el("label",{style:"display:flex;justify-content:space-between;align-items:center"},
+      el("span",{}, labelText),
+      controls
+    ),
+    input
+  );
+  return { wrap, input, toggle };
+}
+
+/* ---------- Helper: read-only credential row (for confirmation modal) ---------- */
+function credentialRow(label, value){
+  const box = el("input",{type:"text", value:value, readonly:true, style:"font-family:monospace;background:var(--gray-50)", onclick:e=>e.target.select()});
+  return el("div",{class:"field"}, el("label",{}, label), box);
+}
+
+function showCredentialsModal(username, password, onClose){
+  const content = el("div",{},
+    el("h2",{}, "✓ Subcontractor account created"),
+    el("p",{}, "Share these credentials with your sub — copy them now. The password is not stored in plaintext anywhere, so you can't look it up later (you can reset it though)."),
+    credentialRow("Username", username),
+    credentialRow("Password", password),
+    el("div",{class:"actions"},
+      el("button",{class:"btn-secondary", onclick:()=>{
+        const text = "Green Services Project Tracker\nUsername: "+username+"\nPassword: "+password;
+        if(navigator.clipboard && navigator.clipboard.writeText){
+          navigator.clipboard.writeText(text).then(()=>toast("Credentials copied to clipboard."),()=>toast("Copy failed — select the text manually."));
+        } else { toast("Select the text manually to copy."); }
+      }},"Copy both"),
+      el("button",{class:"btn-primary", onclick:()=>{ closeModal(); onClose && onClose(); }},"Done")
+    )
+  );
+  showModal(content, {persistent:true});
+}
+
+/* ---------- Login ---------- */
+function viewLogin(){
+  const wrap = el("div",{class:"login-wrap"});
+  const card = el("div",{class:"login-card"});
+  card.appendChild(el("div",{class:"brand"},
+    el("div",{class:"logo"},"🌿"),
+    el("div",{},"Green Services")
+  ));
+  card.appendChild(el("h2",{},"Project Tracker"));
+
+  /* Role tabs — informational; auth uses the same form. */
+  const tabBar = el("div",{class:"tabs", style:"margin-top:14px;margin-bottom:14px"});
+  const helperBox = el("div",{style:"margin-bottom:10px"});
+
+  const helperAdmin = el("p",{class:"muted",style:"font-size:13px;margin:0"},
+    "Sign in with the admin username and password you set up on this device.");
+
+  /* Subcontractor helper includes a one-click 'Import database file' option */
+  const importInput = el("input",{type:"file", accept:".json,application/json", style:"display:none"});
+  importInput.addEventListener("change", ()=>{
+    const f = importInput.files[0];
+    if(!f) return;
+    confirmDialog("Importing a database file replaces ALL data currently on this device. Use this if your contractor sent you an updated file. Continue?", ()=>{
+      const r = new FileReader();
+      r.onload = ()=>{
+        try{
+          const parsed = JSON.parse(r.result);
+          if(!parsed.users || !parsed.projects) throw new Error("Not a valid tracker database file.");
+          saveDB(parsed);
+          clearSession();
+          toast("Database imported. Sign in with the username and password from your contractor.");
+          render();
+        }catch(err){ toast("Couldn't import: "+err.message); }
+      };
+      r.readAsText(f);
+    });
+    importInput.value = "";
+  });
+  const helperSub = EMBEDDED_CLOUD_CONFIG
+    ? el("p",{class:"muted",style:"font-size:13px;margin:0"},
+        "You're already connected to Green Services. Sign in with the username and password they sent you.")
+    : el("div",{},
+        el("p",{class:"muted",style:"font-size:13px;margin:0 0 8px"},
+          "Sign in with the username and password your contractor sent you."),
+        el("div",{style:"display:flex;gap:6px;flex-wrap:wrap"},
+          el("button",{class:"btn-secondary", style:"flex:1;min-width:160px;font-size:13px", onclick:()=>openCloudConnectModal({migrate:false})},
+            isCloudMode()?"Cloud: connected ✓":"Connect to cloud"),
+          el("button",{class:"btn-secondary", style:"flex:1;min-width:160px;font-size:13px", onclick:()=>importInput.click()},
+            "Import database file"),
+        )
+      );
+
+  helperBox.appendChild(helperAdmin);
+  const setRole = (role)=>{
+    [...tabBar.children].forEach(t=>t.classList.toggle("active", t.dataset.role===role));
+    helperBox.innerHTML = "";
+    helperBox.appendChild(role==="admin" ? helperAdmin : helperSub);
+  };
+  tabBar.appendChild(el("button",{class:"tab active", "data-role":"admin", onclick:()=>setRole("admin")}, "Admin / Owner"));
+  tabBar.appendChild(el("button",{class:"tab", "data-role":"sub", onclick:()=>setRole("sub")}, "Subcontractor"));
+  card.appendChild(tabBar);
+  card.appendChild(helperBox);
+  card.appendChild(importInput);
+
+  const loginFieldLabel = isCloudMode() ? "Email or username" : "Username";
+  const fUser = el("input",{type:"text", id:"login-user", placeholder: loginFieldLabel, autofocus:true});
+  card.appendChild(el("div",{class:"field"}, el("label",{}, loginFieldLabel), fUser));
+  const pwField = passwordField("Password","Password");
+  card.appendChild(pwField.wrap);
+  const fPass = pwField.input;
+
+  const err = el("div",{style:"color:var(--red);font-size:13px;margin:6px 0 10px;min-height:18px"});
+  card.appendChild(err);
+
+  const submit = async ()=>{
+    const u = fUser.value.trim();
+    const p = fPass.value;
+    err.innerHTML="";
+    if(!u||!p){ err.textContent="Enter "+(isCloudMode()?"email or username":"username")+" and password."; return; }
+    const db = loadDB();
+    /* Find user by email OR username for maximum compatibility. */
+    const uLower = u.toLowerCase();
+    const user = db.users.find(x=>
+      (x.email && x.email.toLowerCase()===uLower) ||
+      x.username.toLowerCase()===uLower
+    );
+    if(!user){
+      err.innerHTML="";
+      err.appendChild(el("div",{},"No account found for \""+u+"\"."));
+      err.appendChild(el("div",{style:"margin-top:4px;color:var(--gray-700)"},"If you're a subcontractor, switch to the Subcontractor tab and import the database file from your contractor first."));
+      return;
+    }
+    /* Cloud mode + user has a Supabase Auth account: use signInWithPassword so
+       their auth session is established (required for password-reset flow). */
+    if(isCloudMode() && user.auth_id && user.email){
+      try{
+        const { error: authErr } = await cloud.client.auth.signInWithPassword({ email: user.email, password: p });
+        if(authErr){
+          err.textContent = "Wrong password. Try again, or use \"Forgot password?\" below.";
+          return;
+        }
+      }catch(ex){
+        /* Auth API unavailable — fall through to hash check as a last resort. */
+        console.warn("Supabase Auth signIn failed, falling back to hash:", ex);
+        let h = await sha256(p);
+        if(h !== user.passwordHash && p !== p.trim()) h = await sha256(p.trim());
+        if(h !== user.passwordHash){ err.textContent="Wrong password for \""+u+"\". Try again."; return; }
+      }
+    } else {
+      /* Hash-based auth: local mode or user not yet linked to Supabase Auth. */
+      let h = await sha256(p);
+      if(h !== user.passwordHash && p !== p.trim()) h = await sha256(p.trim());
+      if(h !== user.passwordHash){ err.textContent="Wrong password for \""+u+"\". Try again, or ask your admin to reset it."; return; }
+    }
+    setSession(user.id);
+    toast("Welcome back, "+(user.name||user.username)+"!");
+    go(user.role==="admin"?"admin":"sub");
+  };
+  fPass.addEventListener("keydown", e=>{ if(e.key==="Enter") submit(); });
+  fUser.addEventListener("keydown", e=>{ if(e.key==="Enter") fPass.focus(); });
+
+  card.appendChild(el("button",{class:"btn-primary", style:"width:100%", onclick:submit},"Sign in"));
+  card.appendChild(el("div",{style:"text-align:center;margin-top:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"},
+    el("a",{href:"#", style:"font-size:13px;color:var(--green-700)", onclick:e=>{e.preventDefault();showForgotPasswordModal();}},"Forgot password?"),
+    el("a",{href:"#", style:"font-size:13px;color:var(--gray-500)", onclick:e=>{e.preventDefault();go("setup");}},"Create new account")
+  ));
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---------- Forgot password ---------- */
+function showForgotPasswordModal(){
+  if(!isCloudMode()){
+    showModal(el("div",{},
+      el("h2",{},"Forgot password?"),
+      el("p",{class:"muted"},"Password reset by email requires a cloud connection."),
+      el("p",{class:"muted"},
+        "If you're an admin, connect to Supabase in Settings first, then use this option. ",
+        "If you're a subcontractor, ask your admin to reset your password."
+      ),
+      el("div",{class:"actions"}, el("button",{class:"btn-primary",onclick:closeModal},"OK"))
+    ));
+    return;
+  }
+  const fEmail = el("input",{type:"email", placeholder:"your@email.com"});
+  const msgEl = el("div",{style:"color:var(--green-700);font-size:13px;min-height:18px"});
+  const errEl = el("div",{style:"color:var(--red);font-size:13px;min-height:18px"});
+  const sendBtn = el("button",{class:"btn-primary", onclick: async()=>{
+    const email = fEmail.value.trim();
+    if(!email){ errEl.textContent="Enter your email address."; return; }
+    sendBtn.disabled = true; sendBtn.textContent = "Sending…"; errEl.textContent="";
+    try{
+      const redirectTo = getResetUrl() || window.location.href.split('#')[0];
+      const { error } = await cloud.client.auth.resetPasswordForEmail(email, { redirectTo });
+      if(error) throw error;
+      msgEl.textContent = "✓ Check your email for a reset link.";
+      fEmail.disabled = true;
+      sendBtn.style.display = "none";
+    }catch(ex){
+      errEl.textContent = ex.message || "Couldn't send reset email.";
+      sendBtn.disabled = false; sendBtn.textContent = "Send reset link";
+    }
+  }}, "Send reset link");
+  const resetUrlWarning = !getResetUrl()
+    ? el("div",{style:"font-size:12px;color:#92400e;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:10px;margin-bottom:10px"},
+        "⚠️ No hosted URL is configured. The reset link in the email may redirect to localhost and not work. ",
+        "Set a hosted URL under Admin → Settings → Password Reset URL first."
+      )
+    : null;
+  const modal = el("div",{},
+    el("h2",{},"Reset your password"),
+    el("p",{class:"muted"},"Enter your account email and we'll send you a reset link."),
+    resetUrlWarning,
+    el("div",{class:"field"}, el("label",{},"Email address"), fEmail),
+    errEl, msgEl,
+    el("div",{class:"actions"},
+      el("button",{class:"btn-secondary",onclick:closeModal},"Cancel"),
+      sendBtn
+    )
+  );
+  showModal(modal);
+  setTimeout(()=>fEmail.focus(), 80);
+}
+
+/* ---------- Reset password (after clicking email link) ---------- */
+function viewResetPassword(){
+  const wrap = el("div",{class:"login-wrap"});
+  const card = el("div",{class:"login-card"});
+  card.appendChild(el("div",{class:"brand"},
+    el("div",{class:"logo"},"🌿"),
+    el("div",{},"Green Services")
+  ));
+  card.appendChild(el("h2",{},"Set a new password"));
+  card.appendChild(el("p",{class:"muted"},"Choose a new password for your account."));
+  const pw1 = passwordField("New password","At least 6 characters");
+  const pw2 = passwordField("Confirm","Confirm new password");
+  card.appendChild(pw1.wrap);
+  card.appendChild(pw2.wrap);
+  const errEl = el("div",{style:"color:var(--red);font-size:13px;margin:6px 0;min-height:18px"});
+  card.appendChild(errEl);
+  const btn = el("button",{class:"btn-primary",style:"width:100%", onclick: async()=>{
+    const p1 = pw1.input.value;
+    const p2 = pw2.input.value;
+    errEl.textContent="";
+    if(p1.length < 6){ errEl.textContent="Password must be at least 6 characters."; return; }
+    if(p1 !== p2){ errEl.textContent="Passwords don't match."; return; }
+    btn.disabled = true; btn.textContent = "Saving…";
+    try{
+      /* Update Supabase Auth password. */
+      const { error: authErr } = await cloud.client.auth.updateUser({ password: p1 });
+      if(authErr) throw authErr;
+      /* Also update the gs_users hash so local/hash-based login keeps working. */
+      const { data: { user: authUser } } = await cloud.client.auth.getUser();
+      if(authUser){
+        const db = loadDB();
+        const u = db.users.find(x => x.auth_id === authUser.id || (x.email && x.email.toLowerCase() === authUser.email.toLowerCase()));
+        if(u){
+          u.passwordHash = await sha256(p1);
+          saveDB(db);
+        }
+      }
+      toast("Password updated! Please sign in with your new password.");
+      clearSession();
+      await cloud.client.auth.signOut();
+      state.view = "login";
+      render();
+    }catch(ex){
+      errEl.textContent = ex.message || "Couldn't update password. Try again.";
+      btn.disabled = false; btn.textContent = "Set password";
+    }
+  }}, "Set password");
+  card.appendChild(btn);
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---------- Admin: Projects list ---------- */
+function viewProjectsAdmin(){
+  const db = loadDB();
+  const wrap = el("div",{});
+  wrap.appendChild(buildAdminTabs("projects"));
+
+  const card = el("div",{class:"card"});
+  const tools = el("div",{class:"toolbar"});
+  tools.appendChild(el("h1",{},"Projects"));
+  tools.appendChild(el("div",{},
+    el("button",{class:"btn-primary", onclick:()=>openProjectEditor(null)},"+ New project")
+  ));
+  card.appendChild(tools);
+
+  if(!db.projects.length){
+    card.appendChild(el("div",{class:"empty"},"No projects yet. Create your first one."));
+  }else{
+    const t = el("table");
+    t.appendChild(el("thead",{},el("tr",{},
+      el("th",{},"Project"),
+      el("th",{class:"hide-sm"},"Address"),
+      el("th",{class:"hide-sm"},"Sub"),
+      el("th",{class:"hide-sm"},"Due"),
+      el("th",{class:"hide-sm"},"Budget"),
+      el("th",{},"Status"),
+      el("th",{},"Progress")
+    )));
+    const tbody = el("tbody");
+    db.projects.slice().sort((a,b)=>(a.dueDate||"").localeCompare(b.dueDate||"")).forEach(p=>{
+      const sub = p.assignedSubId ? db.users.find(u=>u.id===p.assignedSubId) : null;
+      const total = p.sowItems.length;
+      const done = p.sowItems.filter(x=>x.completed).length;
+      const pct = total ? Math.round((done/total)*100) : 0;
+      const tr = el("tr",{class:"row-link", onclick:()=>go("project_detail",{projectId:p.id})});
+      tr.appendChild(el("td",{}, el("strong",{},p.title||"(Untitled)"), el("div",{class:"muted"},p.clientName||"")));
+      tr.appendChild(el("td",{class:"hide-sm"}, p.address||"—"));
+      tr.appendChild(el("td",{class:"hide-sm"}, sub?sub.name:el("span",{class:"muted"},"unassigned")));
+      tr.appendChild(el("td",{class:"hide-sm"}, fmtDate(p.dueDate)));
+      tr.appendChild(el("td",{class:"hide-sm"}, fmtMoney(p.budget)));
+      tr.appendChild(el("td",{}, statusPill(p.status)));
+      const prog = el("td",{}, el("div",{},done+"/"+total), el("div",{class:"progress"}, el("div",{style:"width:"+pct+"%"})));
+      tr.appendChild(prog);
+      tbody.appendChild(tr);
+    });
+    t.appendChild(tbody);
+    card.appendChild(t);
+  }
+  wrap.appendChild(card);
+  return wrap;
+}
+
+function statusPill(s){
+  const map = { not_started:["Not started","not-started"], in_progress:["In progress","in-progress"], complete:["Complete","complete"] };
+  const [text, cls] = map[s]||["Not started","not-started"];
+  return el("span",{class:"pill "+cls}, text);
+}
+
+function buildAdminTabs(active){
+  const tabs = el("div",{class:"tabs"});
+  const t = (name,label)=>el("button",{class:"tab"+(active===name?" active":""),
+    onclick:()=>{ state.view="admin"; state.subview=name==="projects"?null:name; state.projectId=null; render(); }},label);
+  tabs.appendChild(t("projects","Projects"));
+  tabs.appendChild(t("subs","Subcontractors"));
+  tabs.appendChild(t("settings","Settings & Sync"));
+  return tabs;
+}
+
+/* ---------- Admin: Project editor ---------- */
+function openProjectEditor(projectId){
+  const db = loadDB();
+  let project;
+  if(projectId){
+    project = db.projects.find(p=>p.id===projectId);
+  } else {
+    project = { id:newId("p"), title:"", clientName:"", clientContact:"", address:"", budget:"", startDate:"", dueDate:"", status:"not_started", assignedSubId:"", sowItems:[], notesThread:[], createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() };
+  }
+  const isNew = !projectId;
+
+  const fTitle = el("input",{type:"text", value:project.title||""});
+  const fClient = el("input",{type:"text", value:project.clientName||""});
+  const fContact = el("input",{type:"text", value:project.clientContact||""});
+  const fAddress = el("input",{type:"text", value:project.address||""});
+  const fBudget = el("input",{type:"number", step:"0.01", value:project.budget||""});
+  const fStart = el("input",{type:"date", value:project.startDate||""});
+  const fDue = el("input",{type:"date", value:project.dueDate||""});
+
+  const fStatus = el("select",{},
+    el("option",{value:"not_started"},"Not started"),
+    el("option",{value:"in_progress"},"In progress"),
+    el("option",{value:"complete"},"Complete"),
+  );
+  fStatus.value = project.status||"not_started";
+
+  const fSub = el("select",{});
+  fSub.appendChild(el("option",{value:""},"— Unassigned —"));
+  db.users.filter(u=>u.role==="sub").forEach(u=>{
+    const o = el("option",{value:u.id}, u.name+" ("+u.username+")");
+    if(project.assignedSubId===u.id) o.selected=true;
+    fSub.appendChild(o);
+  });
+
+  const sowList = el("div",{});
+  const renderSow = ()=>{
+    sowList.innerHTML="";
+    if(!project.sowItems.length){
+      sowList.appendChild(el("div",{class:"muted",style:"padding:8px 0"},"No SOW items yet. Add the first one below."));
+    }
+    project.sowItems.forEach((it, idx)=>{
+      const row = el("div",{class:"sow-item"});
+      const inner = el("div",{class:"sow-row"});
+      inner.appendChild(el("div",{style:"flex:1"},
+        el("input",{type:"text", value:it.description, oninput:e=>{it.description=e.target.value;}})
+      ));
+      inner.appendChild(el("button",{class:"delete-x", title:"Remove", onclick:()=>{ project.sowItems.splice(idx,1); renderSow(); }}, "✕"));
+      row.appendChild(inner);
+      sowList.appendChild(row);
+    });
+  };
+  renderSow();
+
+  const addSowBtn = el("button",{class:"btn-secondary", onclick:()=>{
+    project.sowItems.push({id:newId("s"), description:"", completed:false, notes:"", photos:[], completedAt:null});
+    renderSow();
+  }},"+ Add SOW item");
+
+  const modal = el("div",{},
+    el("h2",{}, isNew?"New project":"Edit project"),
+    el("div",{class:"field"}, el("label",{},"Project title"), fTitle),
+    el("div",{class:"row"},
+      el("div",{class:"field"}, el("label",{},"Client name"), fClient),
+      el("div",{class:"field"}, el("label",{},"Client contact (phone/email)"), fContact),
+    ),
+    el("div",{class:"field"}, el("label",{},"Job site address"), fAddress),
+    el("div",{class:"row"},
+      el("div",{class:"field"}, el("label",{},"Budget ($)"), fBudget),
+      el("div",{class:"field"}, el("label",{},"Status"), fStatus),
+    ),
+    el("div",{class:"row"},
+      el("div",{class:"field"}, el("label",{},"Start date"), fStart),
+      el("div",{class:"field"}, el("label",{},"Due date"), fDue),
+    ),
+    el("div",{class:"field"}, el("label",{},"Assign subcontractor"), fSub),
+    el("div",{class:"field"}, el("label",{},"Scope of work items"), sowList, el("div",{style:"margin-top:8px"}, addSowBtn)),
+    el("p",{class:"muted",style:"font-size:13px"}, "Use the shared notes section on the project detail page for discussion that's visible to your sub."),
+    el("div",{class:"actions"},
+      isNew ? null : el("button",{class:"btn-danger", style:"margin-right:auto", onclick:()=>{
+        confirmDialog("Delete this project? This cannot be undone.", async ()=>{
+          const db2 = loadDB();
+          db2.projects = db2.projects.filter(p=>p.id!==project.id);
+          saveDB(db2);
+          if(isCloudMode()){ try{ await cloudDeleteProject(project.id); }catch(e){ toast("Cloud delete failed: "+e.message); } }
+          closeModal();
+          toast("Project deleted.");
+          go("admin");
+        });
+      }},"Delete"),
+      el("button",{class:"btn-secondary", onclick:closeModal},"Cancel"),
+      el("button",{class:"btn-primary", onclick:()=>{
+        try{
+          project.title = fTitle.value.trim();
+          project.clientName = fClient.value.trim();
+          project.clientContact = fContact.value.trim();
+          project.address = fAddress.value.trim();
+          project.budget = fBudget.value;
+          project.startDate = fStart.value;
+          project.dueDate = fDue.value;
+          project.status = fStatus.value;
+          project.assignedSubId = fSub.value;
+          project.sowItems = project.sowItems.filter(it=>(it.description||"").trim().length>0);
+          project.updatedAt = new Date().toISOString();
+          if(!project.title) return toast("Project title is required.");
+          const db2 = loadDB();
+          const idx = db2.projects.findIndex(p=>p.id===project.id);
+          if(idx>=0) db2.projects[idx]=project; else db2.projects.push(project);
+          saveDB(db2);
+          closeModal();
+          toast(isNew?"Project created.":"Project updated.");
+          state.view="admin"; state.subview=null; state.projectId=null;
+          render();
+        }catch(err){
+          console.error("Save project error:", err);
+          toast("Couldn't save: "+(err && err.message ? err.message : err));
+        }
+      }}, isNew?"Create project":"Save changes"),
+    )
+  );
+  showModal(modal, {persistent:true});
+}
+
+/* ---------- Admin: Project detail (read view) ---------- */
+function viewProjectDetailAdmin(projectId){
+  const db = loadDB();
+  const p = db.projects.find(x=>x.id===projectId);
+  if(!p){
+    return el("div",{class:"empty"},"Project not found. ", el("a",{href:"#", onclick:e=>{e.preventDefault();go("admin");}},"Back to projects"));
+  }
+  const sub = p.assignedSubId ? db.users.find(u=>u.id===p.assignedSubId) : null;
+  const wrap = el("div",{});
+  wrap.appendChild(el("div",{style:"margin-bottom:14px"},
+    el("a",{href:"#", onclick:e=>{e.preventDefault();go("admin");}},"← Back to projects")
+  ));
+  const card = el("div",{class:"card"});
+  card.appendChild(el("div",{class:"toolbar"},
+    el("div",{},
+      el("h1",{}, p.title||"(Untitled)"),
+      el("div",{class:"muted"}, p.clientName||"", p.clientName&&p.clientContact?" • ":"", p.clientContact||"")
+    ),
+    el("div",{},
+      el("button",{class:"btn-secondary", onclick:()=>openProjectEditor(p.id)},"Edit project")
+    )
+  ));
+
+  const grid = el("div",{class:"row"});
+  grid.appendChild(infoBlock("Address", p.address || "—"));
+  grid.appendChild(infoBlock("Budget", fmtMoney(p.budget)));
+  grid.appendChild(infoBlock("Start", fmtDate(p.startDate)));
+  grid.appendChild(infoBlock("Due", fmtDate(p.dueDate)));
+  grid.appendChild(infoBlock("Status", statusPill(p.status)));
+  grid.appendChild(infoBlock("Assigned to", sub ? sub.name+" ("+(sub.phone||sub.email||sub.username)+")" : el("span",{class:"muted"},"unassigned")));
+  card.appendChild(grid);
+
+  if(p.notes){
+    card.appendChild(el("div",{style:"margin-top:14px;padding:10px;background:var(--gray-50);border-radius:8px"},
+      el("h3",{style:"margin:0 0 6px"},"Legacy admin notes (from before shared notes)"),
+      el("div",{style:"white-space:pre-wrap;font-size:14px;color:var(--gray-700)"}, p.notes)
+    ));
+  }
+  wrap.appendChild(card);
+
+  /* SOW progress */
+  const total = p.sowItems.length;
+  const done = p.sowItems.filter(x=>x.completed).length;
+  const pct = total?Math.round((done/total)*100):0;
+
+  const sowCard = el("div",{class:"card"});
+  sowCard.appendChild(el("div",{class:"toolbar"},
+    el("div",{},
+      el("h2",{},"Scope of Work"),
+      el("div",{class:"muted"}, done+" of "+total+" complete ("+pct+"%)")
+    )
+  ));
+  sowCard.appendChild(el("div",{class:"progress"}, el("div",{style:"width:"+pct+"%"})));
+
+  const list = el("ul",{class:"sow-list", style:"margin-top:14px"});
+  if(!p.sowItems.length){
+    list.appendChild(el("div",{class:"empty"},"No SOW items defined."));
+  }
+  p.sowItems.forEach(item=>{
+    const li = el("li",{class:"sow-item"+(item.completed?" done":"")});
+    li.appendChild(el("div",{class:"sow-row"},
+      el("div",{style:"width:20px;height:20px;border-radius:4px;border:2px solid "+(item.completed?"var(--green-500)":"var(--gray-300)")+";background:"+(item.completed?"var(--green-500)":"transparent")+";color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px"}, item.completed?"✓":""),
+      el("div",{class:"sow-desc"},
+        el("div",{}, item.description),
+        item.completedAt ? el("div",{class:"sow-meta"}, "Completed "+new Date(item.completedAt).toLocaleString()) : null
+      )
+    ));
+    if(item.notes){
+      li.appendChild(el("div",{class:"sow-notes"}, item.notes));
+    }
+    if(item.photos && item.photos.length){
+      const photos = el("div",{class:"photos"});
+      item.photos.forEach(src=>{
+        const im = el("img",{src, onclick:()=>showModal(el("div",{class:"photo-modal"}, el("img",{src})))});
+        photos.appendChild(im);
+      });
+      li.appendChild(photos);
+    }
+    list.appendChild(li);
+  });
+  sowCard.appendChild(list);
+  wrap.appendChild(sowCard);
+
+  /* Shared notes thread */
+  wrap.appendChild(buildNotesThread(p));
+  return wrap;
+}
+
+function infoBlock(label, value){
+  return el("div",{class:"field", style:"flex:1;min-width:160px"},
+    el("label",{},label),
+    el("div",{style:"font-size:14px;color:var(--gray-900)"}, value)
+  );
+}
+
+/* ---------- Admin: Subs ---------- */
+function viewSubsAdmin(){
+  const db = loadDB();
+  const wrap = el("div",{});
+  wrap.appendChild(buildAdminTabs("subs"));
+  const card = el("div",{class:"card"});
+  card.appendChild(el("div",{class:"toolbar"},
+    el("h1",{},"Subcontractors"),
+    el("button",{class:"btn-primary", onclick:()=>openSubEditor(null)},"+ Add subcontractor")
+  ));
+  const subs = db.users.filter(u=>u.role==="sub");
+  if(!subs.length){
+    card.appendChild(el("div",{class:"empty"},"No subcontractors yet. Add one to start assigning projects."));
+  }else{
+    const t = el("table");
+    t.appendChild(el("thead",{},el("tr",{},
+      el("th",{},"Name"),
+      el("th",{},"Username"),
+      el("th",{class:"hide-sm"},"Phone"),
+      el("th",{class:"hide-sm"},"Email"),
+      el("th",{},"Active projects"),
+      el("th",{},"")
+    )));
+    const tbody = el("tbody");
+    subs.forEach(s=>{
+      const active = db.projects.filter(p=>p.assignedSubId===s.id && p.status!=="complete").length;
+      const tr = el("tr");
+      tr.appendChild(el("td",{}, el("strong",{}, s.name)));
+      tr.appendChild(el("td",{}, s.username));
+      tr.appendChild(el("td",{class:"hide-sm"}, s.phone||"—"));
+      tr.appendChild(el("td",{class:"hide-sm"}, s.email||"—"));
+      tr.appendChild(el("td",{}, active));
+      tr.appendChild(el("td",{},
+        el("button",{class:"btn-ghost", onclick:()=>openSubEditor(s.id)},"Edit"),
+      ));
+      tbody.appendChild(tr);
+    });
+    t.appendChild(tbody);
+    card.appendChild(t);
+  }
+  wrap.appendChild(card);
+  return wrap;
+}
+
+function openSubEditor(subId){
+  const db = loadDB();
+  let user;
+  const isNew = !subId;
+  if(subId){
+    user = db.users.find(u=>u.id===subId);
+  }else{
+    user = { id:newId("u"), username:"", passwordHash:"", auth_id:"", role:"sub", name:"", email:"", phone:"" };
+  }
+  const fName = el("input",{type:"text", value:user.name||""});
+  const fUser = el("input",{type:"text", value:user.username||"", autocomplete:"off"});
+  const fEmail = el("input",{type:"email", value:user.email||""});
+  const fPhone = el("input",{type:"tel", value:user.phone||""});
+  const pwField = passwordField(
+    isNew ? "Password (share this with the sub)" : "Reset password (optional — leave blank to keep current)",
+    isNew ? "Click Generate, or set your own (4+ chars)" : "Leave blank to keep current",
+    {showGenerate:true}
+  );
+  const fPass = pwField.input;
+
+  /* Test-password diagnostic — only for existing users with a stored hash. */
+  let testSection = null;
+  if(!isNew && user.passwordHash){
+    const testInput = el("input",{type:"text", placeholder:"Type the password to test", autocomplete:"off"});
+    const testResult = el("div",{style:"font-size:13px;margin-top:6px;min-height:18px"});
+    const testBtn = el("button",{type:"button", class:"btn-secondary", style:"font-size:13px;padding:6px 12px", onclick:async()=>{
+      testResult.textContent="Checking…"; testResult.style.color="var(--gray-500)";
+      const v = testInput.value;
+      if(!v){ testResult.textContent="Enter a password to test."; testResult.style.color="var(--red)"; return; }
+      try{
+        const h = await sha256(v);
+        if(h === user.passwordHash){
+          testResult.textContent="✓ This password matches — the sub can sign in with it.";
+          testResult.style.color="var(--green-700)";
+        } else {
+          testResult.textContent="✗ This password does NOT match the stored one. (Stored hash starts with "+user.passwordHash.slice(0,8)+"…, your input hashed to "+h.slice(0,8)+"…)";
+          testResult.style.color="var(--red)";
+        }
+      }catch(e){ testResult.textContent="Hashing error: "+e.message; testResult.style.color="var(--red)"; }
+    }}, "Test");
+    testSection = el("div",{style:"margin-top:6px;padding:12px;background:var(--gray-50);border-radius:8px;border:1px dashed var(--gray-300)"},
+      el("label",{style:"font-size:12px;color:var(--gray-500);text-transform:uppercase;letter-spacing:.5px"}, "Diagnose login"),
+      el("div",{style:"display:flex;gap:6px;margin-top:6px"}, testInput, testBtn),
+      testResult,
+      el("div",{class:"muted",style:"font-size:12px;margin-top:6px"}, "Type the password you think this sub has and click Test. The app will tell you if it would work for sign-in.")
+    );
+  }
+
+  const modal = el("div",{},
+    el("h2",{}, isNew?"Add subcontractor":"Edit subcontractor"),
+    el("div",{class:"row"},
+      el("div",{class:"field"}, el("label",{},"Full name"), fName),
+      el("div",{class:"field"}, el("label",{},"Username"), fUser),
+    ),
+    el("div",{class:"row"},
+      el("div",{class:"field"}, el("label",{},"Phone"), fPhone),
+      el("div",{class:"field"}, el("label",{},"Email"), fEmail),
+    ),
+    pwField.wrap,
+    testSection,
+    el("div",{class:"actions"},
+      isNew?null:el("button",{class:"btn-danger", style:"margin-right:auto", onclick:()=>{
+        confirmDialog("Delete this subcontractor account? Any projects assigned to them will become unassigned.", async ()=>{
+          const db2 = loadDB();
+          db2.users = db2.users.filter(u=>u.id!==user.id);
+          db2.projects.forEach(p=>{ if(p.assignedSubId===user.id) p.assignedSubId=""; });
+          saveDB(db2);
+          if(isCloudMode()){ try{ await cloudDeleteUser(user.id); }catch(e){ toast("Cloud delete failed: "+e.message); } }
+          closeModal();
+          toast("Subcontractor removed.");
+          render();
+        });
+      }},"Delete"),
+      el("button",{class:"btn-secondary", onclick:closeModal},"Cancel"),
+      el("button",{class:"btn-primary", onclick: async ()=>{
+        try{
+          const name = fName.value.trim();
+          const uname = fUser.value.trim().toLowerCase();
+          let pass = fPass.value;
+          /* Strip accidental leading/trailing whitespace — extremely common silent failure cause. */
+          if(pass && pass !== pass.trim()){
+            pass = pass.trim();
+            fPass.value = pass;
+            toast("Removed leading/trailing spaces from password.");
+          }
+          if(!name) return toast("Name is required.");
+          if(!uname) return toast("Username is required.");
+          if(!/^[a-z0-9._-]+$/i.test(uname)) return toast("Username can only contain letters, numbers, dots, dashes, underscores.");
+          const subEmail = fEmail.value.trim();
+          if(!subEmail) return toast("Email address is required.");
+          if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(subEmail)) return toast("Enter a valid email address.");
+          const db2 = loadDB();
+          const emailConflict = db2.users.find(u=>u.email && u.email.toLowerCase()===subEmail.toLowerCase() && u.id!==user.id);
+          if(emailConflict) return toast("That email is already used by another account.");
+          const conflict = db2.users.find(u=>u.username.toLowerCase()===uname && u.id!==user.id);
+          if(conflict) return toast("Username already taken.");
+          if(isNew && (!pass || pass.length<4)) return toast("Set a password (4+ chars).");
+          user.name = name;
+          user.username = uname;
+          user.email = subEmail;
+          user.phone = fPhone.value.trim();
+          if(pass){ user.passwordHash = await sha256(pass); }
+          /* When creating a new sub with cloud + email, create a Supabase Auth account
+             so they can use "Forgot password?" to reset via email. Non-fatal if it fails. */
+          if(isNew && isCloudMode() && user.email && pass){
+            try{
+              const { data: authData, error: authErr } = await cloud.client.auth.signUp({
+                email: user.email,
+                password: pass,
+              });
+              if(authErr) throw authErr;
+              if(authData && authData.user) user.auth_id = authData.user.id;
+            }catch(authEx){
+              console.warn("Supabase Auth signup for sub failed (non-fatal):", authEx.message);
+              /* Continue — hash-based login still works; email reset just won't be available. */
+            }
+          }
+          if(isNew){ db2.users.push(user); } else {
+            const idx = db2.users.findIndex(u=>u.id===user.id);
+            db2.users[idx]=user;
+          }
+          saveDB(db2);
+          closeModal();
+          /* Make sure we land back on the Subcontractors tab so they see the new/updated row. */
+          state.view="admin"; state.subview="subs"; state.projectId=null;
+          if(isNew){
+            /* Show the plaintext credentials once so the admin knows exactly what was saved. */
+            showCredentialsModal(uname, pass, ()=>render());
+          } else if(pass){
+            /* Password was reset — show the new credentials clearly. */
+            showCredentialsModal(uname, pass, ()=>render());
+          } else {
+            toast("Subcontractor updated.");
+            render();
+          }
+        }catch(err){
+          console.error("Save subcontractor error:", err);
+          toast("Couldn't save: "+(err && err.message ? err.message : err));
+        }
+      }}, isNew?"Add subcontractor":"Save changes")
+    )
+  );
+  showModal(modal, {persistent:true});
+}
+
+/* ---------- Notes thread ---------- */
+async function postNote(projectId, body){
+  const me = currentUser();
+  const text = (body||"").trim();
+  if(!text) return;
+  const note = {
+    id: newId("n"),
+    projectId,
+    authorUserId: me.id,
+    authorName: me.name || me.username,
+    body: text,
+    createdAt: new Date().toISOString(),
+  };
+  const db = loadDB();
+  const p = db.projects.find(x=>x.id===projectId);
+  if(!p) return;
+  p.notesThread = p.notesThread || [];
+  p.notesThread.push(note);
+  if(isCloudMode()){
+    try{ await cloudPostNote(note); }
+    catch(err){ toast("Couldn't post note: "+err.message); return; }
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+  } else {
+    saveDB(db);
+  }
+}
+
+async function deleteNote(projectId, noteId){
+  const db = loadDB();
+  const p = db.projects.find(x=>x.id===projectId);
+  if(!p) return;
+  p.notesThread = (p.notesThread||[]).filter(n=>n.id!==noteId);
+  if(isCloudMode()){
+    try{ await cloudDeleteNote(noteId); }
+    catch(err){ toast("Couldn't delete: "+err.message); return; }
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+  } else {
+    saveDB(db);
+  }
+}
+
+function buildNotesThread(project){
+  const me = currentUser();
+  const card = el("div",{class:"card"});
+  card.appendChild(el("h2",{},"Project notes"));
+  card.appendChild(el("p",{class:"muted",style:"font-size:13px;margin-top:-4px"},
+    "Shared between admin and the assigned subcontractor. Anyone with access can post."));
+
+  const thread = el("div",{class:"note-thread"});
+  const notes = (project.notesThread||[]).slice().sort((a,b)=>(a.createdAt||"").localeCompare(b.createdAt||""));
+  if(!notes.length){
+    thread.appendChild(el("div",{class:"empty",style:"padding:18px 8px"},"No notes yet. Be the first to post."));
+  }
+  notes.forEach(n=>{
+    const isOwn = n.authorUserId === me.id;
+    const noteEl = el("div",{class:"note"+(isOwn?" own":"")},
+      el("div",{class:"meta"},
+        el("span",{}, (n.authorName||"Unknown")+" · "+fmtDateTime(n.createdAt)),
+        isOwn ? el("button",{class:"delete-x",title:"Delete",style:"padding:0 4px",onclick:()=>{
+          confirmDialog("Delete this note?", async()=>{
+            await deleteNote(project.id, n.id);
+            render();
+          });
+        }},"✕") : null
+      ),
+      el("div",{}, n.body)
+    );
+    thread.appendChild(noteEl);
+  });
+  card.appendChild(thread);
+
+  const ta = el("textarea",{rows:2, placeholder:"Add a note for the project…"});
+  const btn = el("button",{class:"btn-primary", onclick:async()=>{
+    if(!ta.value.trim()) return;
+    btn.disabled = true; btn.textContent="Posting…";
+    await postNote(project.id, ta.value);
+    ta.value = "";
+    btn.disabled = false; btn.textContent="Post note";
+    render();
+  }},"Post note");
+  ta.addEventListener("keydown", e=>{
+    /* Ctrl/Cmd+Enter posts. */
+    if((e.ctrlKey||e.metaKey) && e.key==="Enter") btn.click();
+  });
+  card.appendChild(el("div",{class:"note-input"}, ta, btn));
+  return card;
+}
+
+/* ---------- Cloud connect modal ---------- */
+function openCloudConnectModal(opts){
+  opts = opts || {};
+  const fUrl = el("input",{type:"text", placeholder:"https://xxxxxxx.supabase.co", autocomplete:"off"});
+  const fKey = el("input",{type:"text", placeholder:"eyJhbGciOi... (anon / public key)", autocomplete:"off", style:"font-family:monospace;font-size:12px"});
+  if(cloud.config){ fUrl.value = cloud.config.url; fKey.value = cloud.config.anonKey; }
+  const status = el("div",{style:"font-size:13px;margin-top:8px;min-height:20px"});
+
+  const migrateNote = opts.migrate ? el("p",{class:"muted",style:"font-size:13px"},
+    "On first connect, all your existing local projects, subs, and SOW items will be pushed to Supabase. You can review or clean them up in Supabase afterward.")
+   : null;
+
+  const doConnect = async (alsoMigrate)=>{
+    const url = fUrl.value.trim();
+    const key = fKey.value.trim();
+    if(!url || !key){ status.textContent="Both URL and anon key are required."; status.style.color="var(--red)"; return; }
+    if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)){ status.textContent="URL should look like https://xxxxx.supabase.co"; status.style.color="var(--red)"; return; }
+    status.style.color="var(--gray-700)"; status.textContent="Connecting…";
+    try{
+      await connectCloud(url, key);
+      status.style.color="var(--green-700)"; status.textContent="Connected.";
+      if(alsoMigrate){
+        status.textContent="Pushing your local data to Supabase…";
+        await pushDBToCloud(loadDB());
+      }
+      status.textContent="Pulling latest from cloud…";
+      await refreshFromCloud(false);
+      closeModal();
+      toast(alsoMigrate?"Connected and local data migrated to cloud.":"Connected to cloud.");
+      render();
+    }catch(err){
+      status.style.color="var(--red)";
+      status.textContent="Failed: "+(err.message||err);
+    }
+  };
+
+  showModal(el("div",{},
+    el("h2",{}, "Connect to Supabase"),
+    el("p",{class:"muted",style:"margin-top:0"},
+      "Paste your Project URL and anon key. See SUPABASE_SETUP.md in this folder if you haven't set up Supabase yet."),
+    el("div",{class:"field"}, el("label",{}, "Project URL"), fUrl),
+    el("div",{class:"field"}, el("label",{}, "anon / public key"), fKey),
+    migrateNote,
+    status,
+    el("div",{class:"actions"},
+      el("button",{class:"btn-secondary", onclick:closeModal}, "Cancel"),
+      opts.migrate
+        ? el("button",{class:"btn-secondary", onclick:()=>doConnect(false)}, "Connect (no migrate)")
+        : null,
+      el("button",{class:"btn-primary", onclick:()=>doConnect(!!opts.migrate)},
+        opts.migrate ? "Connect & migrate local data" : "Connect"),
+    )
+  ), {persistent:true});
+}
+
+/* ---------- Admin: Settings / Sync ---------- */
+function viewSettingsAdmin(){
+  const db = loadDB();
+  const wrap = el("div",{});
+  wrap.appendChild(buildAdminTabs("settings"));
+
+  const card = el("div",{class:"card"});
+  card.appendChild(el("h1",{},"Sync & data"));
+
+  /* ----- Cloud sync section (Supabase) ----- */
+  const cloudSection = el("div",{style:"padding:16px;border:1px solid var(--gray-300);border-radius:10px;margin-bottom:18px;background:"+(isCloudMode()?"var(--green-50)":"#fff")});
+  cloudSection.appendChild(el("h3",{style:"margin-top:0"},
+    "Cloud sync (real-time)  ",
+    el("span",{class:"sync-badge "+(cloud.status==="connected"?"connected":(cloud.status==="error"?"error":"local")),style:"margin-left:6px"},
+      el("span",{class:"sync-dot"}),
+      el("span",{}, cloud.status==="connected"?"Connected":(cloud.status==="error"?"Error":"Not connected"))
+    )
+  ));
+  if(isCloudMode()){
+    cloudSection.appendChild(el("p",{class:"muted",style:"margin-bottom:8px"},
+      "Connected to Supabase. Your changes sync live to everyone else who has the same connection. Project URL: ",
+      el("code",{style:"background:#fff;padding:2px 6px;border-radius:4px;font-size:12px"}, cloud.config.url),
+    ));
+    if(cloud.lastError){
+      cloudSection.appendChild(el("p",{style:"color:var(--red);font-size:13px"}, "Last error: "+cloud.lastError));
+    }
+
+    /* Pre-configured app generator — the simple way to onboard subs */
+    cloudSection.appendChild(el("div",{style:"margin-top:14px;padding:12px;background:#fff;border:1px solid var(--green-300);border-radius:8px"},
+      el("h3",{style:"margin:0 0 4px"},"Send a ready-to-use app to your subs"),
+      el("p",{class:"muted",style:"font-size:13px;margin:0 0 8px"},
+        "Download a copy of this HTML file with your Supabase credentials already baked in. Send the file to each subcontractor — they just open it and sign in with the username and password you set. No setup steps on their end."),
+      el("button",{class:"btn-primary", onclick:()=>downloadConfiguredApp()},
+        "Download configured app for subs")
+    ));
+
+    cloudSection.appendChild(el("div",{style:"display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"},
+      el("button",{class:"btn-secondary", onclick: async ()=>{
+        toast("Pulling latest from cloud…");
+        await refreshFromCloud(true);
+      }}, "Refresh now"),
+      el("button",{class:"btn-secondary", onclick: async ()=>{
+        toast("Pushing local data to cloud…");
+        try{ await pushDBToCloud(loadDB()); toast("Pushed."); }catch(e){ toast("Push failed: "+e.message); }
+      }}, "Force push local to cloud"),
+      el("button",{class:"btn-danger", onclick:()=>{
+        confirmDialog("Disconnect from cloud sync? Your data stays in Supabase but won't sync until you reconnect.", ()=>{
+          disconnectCloud();
+          toast("Disconnected. App is now in local-only mode.");
+          render();
+        });
+      }}, "Disconnect"),
+    ));
+  } else {
+    cloudSection.appendChild(el("p",{class:"muted"},
+      "Connect to a Supabase project to enable real-time sync across devices. See SUPABASE_SETUP.md in this folder for a 5-minute setup walkthrough."
+    ));
+    cloudSection.appendChild(el("button",{class:"btn-primary", onclick:()=>openCloudConnectModal({migrate:true})}, "Connect to Supabase"));
+  }
+  card.appendChild(cloudSection);
+
+  /* ---- Password Reset URL ---- */
+  const resetUrlSection = el("div",{style:"margin-top:18px;padding:14px;background:#f8faf8;border:1px solid var(--green-200);border-radius:10px"});
+  resetUrlSection.appendChild(el("h3",{style:"margin:0 0 6px"},"Password Reset URL"));
+  resetUrlSection.appendChild(el("p",{class:"muted",style:"font-size:13px;margin:0 0 10px"},
+    "Where Supabase should send users after they click a password-reset link in their email. ",
+    "This must be the URL where this app is hosted (e.g. https://your-site.github.io/tracker.html). ",
+    "You also need to add this URL to your Supabase project under Authentication → URL Configuration → Redirect URLs."
+  ));
+  const fResetUrl = el("input",{type:"url", placeholder:"https://your-site.com/GreenServices_ProjectTracker.html", value: getResetUrl(), style:"width:100%;box-sizing:border-box"});
+  resetUrlSection.appendChild(el("div",{class:"field", style:"margin-bottom:8px"}, el("label",{},"Hosted app URL"), fResetUrl));
+  resetUrlSection.appendChild(el("div",{style:"display:flex;gap:8px;flex-wrap:wrap"},
+    el("button",{class:"btn-primary", onclick:()=>{
+      const v = fResetUrl.value.trim();
+      if(v && !/^https?:\/\/.+/.test(v)) return toast("URL must start with http:// or https://");
+      setResetUrl(v);
+      toast(v ? "Reset URL saved." : "Reset URL cleared.");
+    }}, "Save URL"),
+    el("button",{class:"btn-secondary", onclick:()=>{ fResetUrl.value=""; setResetUrl(""); toast("Reset URL cleared."); }}, "Clear")
+  ));
+  card.appendChild(resetUrlSection);
+
+  card.appendChild(el("h3",{style:"margin-top:24px"}, "File-based sync (backup / no internet)"));
+  card.appendChild(el("p",{class:"muted"},
+    "Even with cloud sync on, you can still export a JSON snapshot of your data as a backup, or to bring data to a device that isn't connected to the cloud."
+  ));
+
+  card.appendChild(el("h3",{style:"margin-top:18px"},"Export database"));
+  card.appendChild(el("p",{class:"muted"},"Saves a JSON snapshot of all users, projects, and SOW items. Send this to your subs so they can import it on their device."));
+  card.appendChild(el("button",{class:"btn-primary", onclick:()=>{
+    const blob = new Blob([JSON.stringify(db,null,2)],{type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = el("a",{href:url, download:"green-services-tracker-"+new Date().toISOString().slice(0,10)+".json"});
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    toast("Database exported.");
+  }},"Download database file"));
+
+  card.appendChild(el("h3",{style:"margin-top:24px"},"Import database"));
+  card.appendChild(el("p",{class:"muted"},"Replaces all current data with the contents of an imported file. Use this to receive updates from a sub or restore a backup."));
+  const importInput = el("input",{type:"file", accept:".json,application/json"});
+  card.appendChild(importInput);
+  card.appendChild(el("div",{style:"margin-top:8px"},
+    el("button",{class:"btn-secondary", onclick:()=>{
+      const f = importInput.files[0];
+      if(!f) return toast("Choose a file first.");
+      const r = new FileReader();
+      r.onload = ()=>{
+        try{
+          const parsed = JSON.parse(r.result);
+          if(!parsed.users || !parsed.projects) throw new Error("Not a valid tracker file.");
+          confirmDialog("Replace all current data with imported file? Make sure you've exported a backup if you have unsaved changes.", ()=>{
+            saveDB(parsed);
+            toast("Database imported.");
+            render();
+          });
+        }catch(e){ toast("Couldn't import: "+e.message); }
+      };
+      r.readAsText(f);
+    }},"Import file")
+  ));
+
+  card.appendChild(el("h3",{style:"margin-top:24px"},"Account"));
+  const me = currentUser();
+  const fName = el("input",{type:"text", value:me.name});
+  const fEmail = el("input",{type:"email", value:me.email||""});
+  const fPhone = el("input",{type:"tel", value:me.phone||""});
+  const pwField = passwordField("Change password","Leave blank to keep current");
+  const fPass = pwField.input;
+  card.appendChild(el("div",{class:"row"},
+    el("div",{class:"field"}, el("label",{},"Name"), fName),
+    el("div",{class:"field"}, el("label",{},"Phone"), fPhone),
+  ));
+  card.appendChild(el("div",{class:"row"},
+    el("div",{class:"field"}, el("label",{},"Email"), fEmail),
+    pwField.wrap,
+  ));
+  card.appendChild(el("button",{class:"btn-primary", onclick: async ()=>{
+    const emailVal = fEmail.value.trim();
+    if(!emailVal) return toast("Email address is required.");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) return toast("Enter a valid email address.");
+    const db2 = loadDB();
+    const emailConflict = db2.users.find(u=>u.email && u.email.toLowerCase()===emailVal.toLowerCase() && u.id!==me.id);
+    if(emailConflict) return toast("That email is already used by another account.");
+    const u = db2.users.find(x=>x.id===me.id);
+    u.name = fName.value.trim()||u.name;
+    u.email = emailVal;
+    u.phone = fPhone.value.trim();
+    if(fPass.value){
+      if(fPass.value.length<4) return toast("Password must be 4+ chars.");
+      u.passwordHash = await sha256(fPass.value);
+    }
+    saveDB(db2);
+    toast("Account updated.");
+    render();
+  }},"Save account"));
+
+  card.appendChild(el("h3",{style:"margin-top:24px"},"Danger zone"));
+  card.appendChild(el("button",{class:"btn-danger", onclick:()=>{
+    confirmDialog("Erase ALL data on this device? Users, projects, everything. Make sure you've exported a backup.", ()=>{
+      localStorage.removeItem(DB_KEY);
+      clearSession();
+      toast("All data erased.");
+      go("loading");
+    });
+  }},"Erase all data on this device"));
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---------- Sub: Projects list ---------- */
+function viewProjectsSub(){
+  const db = loadDB();
+  const me = currentUser();
+  const mine = db.projects.filter(p=>p.assignedSubId===me.id);
+  const wrap = el("div",{});
+
+  const card = el("div",{class:"card"});
+  card.appendChild(el("h1",{},"My projects"));
+  card.appendChild(el("p",{class:"muted"},"Tap a project to view the scope of work and mark items complete."));
+
+  if(!mine.length){
+    card.appendChild(el("div",{class:"empty"},"You have no projects assigned yet. Check back after your contractor sends you a fresh database file."));
+  }else{
+    const list = el("div",{});
+    mine.slice().sort((a,b)=>(a.dueDate||"").localeCompare(b.dueDate||"")).forEach(p=>{
+      const total = p.sowItems.length;
+      const done = p.sowItems.filter(x=>x.completed).length;
+      const pct = total?Math.round((done/total)*100):0;
+      const item = el("div",{class:"card", style:"cursor:pointer;margin-bottom:10px;padding:14px", onclick:()=>go("project_detail",{projectId:p.id})});
+      item.appendChild(el("div",{class:"toolbar", style:"margin-bottom:6px"},
+        el("div",{}, el("strong",{}, p.title||"(Untitled)"), el("div",{class:"muted"}, p.address||"")),
+        statusPill(p.status)
+      ));
+      item.appendChild(el("div",{class:"muted",style:"font-size:13px"},
+        (p.dueDate?"Due "+fmtDate(p.dueDate)+" · ":"")+done+" of "+total+" SOW items complete"));
+      item.appendChild(el("div",{class:"progress",style:"margin-top:6px"}, el("div",{style:"width:"+pct+"%"})));
+      list.appendChild(item);
+    });
+    card.appendChild(list);
+  }
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---------- Sub: Project detail (interactive) ---------- */
+function viewProjectDetailSub(projectId){
+  const db = loadDB();
+  const me = currentUser();
+  const p = db.projects.find(x=>x.id===projectId);
+  if(!p || p.assignedSubId !== me.id){
+    return el("div",{class:"empty"},"Project not found or not assigned to you.");
+  }
+
+  const wrap = el("div",{});
+  wrap.appendChild(el("div",{style:"margin-bottom:14px"},
+    el("a",{href:"#", onclick:e=>{e.preventDefault();go("sub");}},"← Back to my projects")
+  ));
+
+  const card = el("div",{class:"card"});
+  card.appendChild(el("h1",{}, p.title||"(Untitled)"));
+  card.appendChild(el("div",{class:"muted"}, p.clientName||"", p.clientName&&p.address?" • ":"", p.address||""));
+
+  const grid = el("div",{class:"row", style:"margin-top:14px"});
+  grid.appendChild(infoBlock("Start", fmtDate(p.startDate)));
+  grid.appendChild(infoBlock("Due", fmtDate(p.dueDate)));
+  grid.appendChild(infoBlock("Client contact", p.clientContact||"—"));
+
+  const fStatus = el("select",{onchange:e=>{
+    const db2 = loadDB();
+    const pp = db2.projects.find(x=>x.id===p.id);
+    pp.status = e.target.value;
+    pp.updatedAt = new Date().toISOString();
+    saveDB(db2);
+    toast("Project status updated.");
+  }},
+    el("option",{value:"not_started"},"Not started"),
+    el("option",{value:"in_progress"},"In progress"),
+    el("option",{value:"complete"},"Complete"),
+  );
+  fStatus.value = p.status;
+  grid.appendChild(el("div",{class:"field",style:"flex:1;min-width:160px"},
+    el("label",{},"Project status"),
+    fStatus
+  ));
+  card.appendChild(grid);
+  wrap.appendChild(card);
+
+  /* SOW items */
+  const total = p.sowItems.length;
+  const done = p.sowItems.filter(x=>x.completed).length;
+  const pct = total?Math.round((done/total)*100):0;
+
+  const sowCard = el("div",{class:"card"});
+  sowCard.appendChild(el("div",{class:"toolbar"},
+    el("div",{}, el("h2",{},"Scope of Work"), el("div",{class:"muted"}, done+" of "+total+" complete ("+pct+"%)"))
+  ));
+  sowCard.appendChild(el("div",{class:"progress"}, el("div",{style:"width:"+pct+"%"})));
+
+  const list = el("ul",{class:"sow-list",style:"margin-top:14px"});
+  if(!p.sowItems.length) list.appendChild(el("div",{class:"empty"},"No SOW items have been added yet."));
+  p.sowItems.forEach(item=>{
+    list.appendChild(buildSubSowItem(p.id, item));
+  });
+  sowCard.appendChild(list);
+  wrap.appendChild(sowCard);
+
+  /* Shared notes thread */
+  wrap.appendChild(buildNotesThread(p));
+
+  /* Manual sync only shown if cloud is NOT connected. */
+  if(!isCloudMode()){
+    wrap.appendChild(el("div",{class:"card"},
+      el("h3",{},"Send updates back"),
+      el("p",{class:"muted"},"After making changes, export your database and send it back to Green Services so they see your updates."),
+      el("button",{class:"btn-primary", onclick:()=>{
+        const db2 = loadDB();
+        const blob = new Blob([JSON.stringify(db2,null,2)],{type:"application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = el("a",{href:url, download:"updates-from-"+(me.username||"sub")+"-"+new Date().toISOString().slice(0,10)+".json"});
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+        toast("File downloaded — send it back to Green Services.");
+      }},"Export updates to send")
+    ));
+  }
+  return wrap;
+}
+
+function buildSubSowItem(projectId, item){
+  const li = el("li",{class:"sow-item"+(item.completed?" done":"")});
+  const cb = el("input",{type:"checkbox"});
+  cb.checked = !!item.completed;
+  cb.addEventListener("change", ()=>{
+    const db = loadDB();
+    const p = db.projects.find(x=>x.id===projectId);
+    const it = p.sowItems.find(x=>x.id===item.id);
+    it.completed = cb.checked;
+    it.completedAt = cb.checked ? new Date().toISOString() : null;
+    p.updatedAt = new Date().toISOString();
+    saveDB(db);
+    toast(cb.checked?"Marked complete.":"Marked incomplete.");
+    render();
+  });
+  const top = el("div",{class:"sow-row"});
+  top.appendChild(cb);
+  top.appendChild(el("div",{class:"sow-desc"},
+    el("div",{}, item.description),
+    item.completedAt ? el("div",{class:"sow-meta"},"Completed "+new Date(item.completedAt).toLocaleString()) : null
+  ));
+  li.appendChild(top);
+
+  const notesArea = el("textarea",{rows:2, placeholder:"Notes (visible to Green Services)", oninput:e=>{
+    item.notes = e.target.value;
+  }, onblur:()=>{
+    const db = loadDB();
+    const p = db.projects.find(x=>x.id===projectId);
+    const it = p.sowItems.find(x=>x.id===item.id);
+    it.notes = item.notes;
+    saveDB(db);
+  }}, item.notes||"");
+  li.appendChild(notesArea);
+
+  /* photos */
+  if(item.photos && item.photos.length){
+    const photos = el("div",{class:"photos"});
+    item.photos.forEach((src, idx)=>{
+      const im = el("img",{src, onclick:()=>showModal(el("div",{class:"photo-modal"},
+        el("img",{src}),
+        el("div",{class:"actions"},
+          el("button",{class:"btn-danger", onclick:()=>{
+            confirmDialog("Delete this photo?",()=>{
+              const db = loadDB();
+              const p = db.projects.find(x=>x.id===projectId);
+              const it = p.sowItems.find(x=>x.id===item.id);
+              it.photos.splice(idx,1);
+              saveDB(db);
+              closeModal();
+              render();
+            });
+          }},"Delete photo"),
+          el("button",{class:"btn-secondary", onclick:closeModal},"Close"),
+        )
+      ))});
+      photos.appendChild(im);
+    });
+    li.appendChild(photos);
+  }
+
+  /* upload */
+  const photoInput = el("input",{type:"file", accept:"image/*", capture:"environment", style:"display:none", onchange:async e=>{
+    const f = e.target.files[0]; if(!f) return;
+    /* compress */
+    try{
+      const dataUrl = await compressImage(f, 1200, 0.7);
+      const db = loadDB();
+      const p = db.projects.find(x=>x.id===projectId);
+      const it = p.sowItems.find(x=>x.id===item.id);
+      it.photos = it.photos || [];
+      it.photos.push(dataUrl);
+      saveDB(db);
+      toast("Photo added.");
+      render();
+    }catch(err){ toast("Couldn't add photo: "+err.message); }
+    e.target.value="";
+  }});
+  const uploadBtn = el("button",{class:"btn-secondary", style:"align-self:flex-start", onclick:()=>photoInput.click()},"📷 Add photo");
+  li.appendChild(photoInput);
+  li.appendChild(uploadBtn);
+  return li;
+}
+
+async function compressImage(file, maxDim=1200, quality=0.7){
+  return new Promise((resolve,reject)=>{
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = ()=>{ img.src = reader.result; };
+    reader.onerror = reject;
+    img.onload = ()=>{
+      let {width,height} = img;
+      if(width>height && width>maxDim){ height = Math.round(height*(maxDim/width)); width=maxDim; }
+      else if(height>maxDim){ width = Math.round(width*(maxDim/height)); height=maxDim; }
+      const canvas = document.createElement("canvas");
+      canvas.width=width; canvas.height=height;
+      canvas.getContext("2d").drawImage(img,0,0,width,height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    img.onerror = ()=>reject(new Error("invalid image"));
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ---------- Boot ---------- */
+(async ()=>{
+  if(EMBEDDED_CLOUD_CONFIG && EMBEDDED_CLOUD_CONFIG.url && EMBEDDED_CLOUD_CONFIG.anonKey){
+    /* Configured-for-subs mode: always use the embedded credentials and pull
+       fresh data from the cloud on every boot. Never show the setup screen. */
+    try{
+      await connectCloud(EMBEDDED_CLOUD_CONFIG.url, EMBEDDED_CLOUD_CONFIG.anonKey);
+      await refreshFromCloud(false);
+    }catch(err){
+      console.warn("Embedded auto-connect failed:", err);
+      cloud.lastError = err.message || String(err);
+      setSyncStatus("error");
+    }
+  } else {
+    await maybeAutoConnect();
+  }
+  render();
+})();
+</script>
+</body>
+</html>
